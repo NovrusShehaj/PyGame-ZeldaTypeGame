@@ -13,6 +13,8 @@ class Player(pygame.sprite.Sprite):
         # graphics setup 
         self.import_player_assets()
         self.status = 'down'
+        self.frame_index = 0
+        self.animation_speed = 0.15
         
         # Movement
         self.direction = pygame.math.Vector2()
@@ -130,6 +132,19 @@ class Player(pygame.sprite.Sprite):
         if self.attacking:
             if current_time - self.attack_time >= self.attack_cooldown:
                 self.attacking = False
+
+    def animate(self):
+        animation = self.animations[self.status]
+
+        # loop over the frame index 
+        self.frame_index += self.animation_speed
+        if self.frame_index >= len(animation):
+            self.frame_index = 0 
+
+        # set the image 
+        self.image = animation[self.frame_index]
+
+
     
     def update(self):
         self.input()

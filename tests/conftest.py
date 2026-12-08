@@ -64,7 +64,16 @@ def fake_clock(monkeypatch):
 
 
 @pytest.fixture
-def game(display, fake_keys, fake_clock):
+def game(display, fake_keys, fake_clock, tmp_path, monkeypatch):
+    """An app whose new game has just started, saving into a throwaway directory."""
+    monkeypatch.setattr("game.save.save_dir", lambda: tmp_path)
+    monkeypatch.setattr("game.settings.save_dir", lambda: tmp_path)
     app = App()
     app.clock = fake_clock
+    # The app opens on the title screen; confirm "New Game" to reach gameplay.
+    fake_keys.press(pygame.K_RETURN)
+    app.step()
+    fake_keys.release(pygame.K_RETURN)
+    # Let go of the key and settle a frame so no confirm edge leaks into the test.
+    app.step()
     return app

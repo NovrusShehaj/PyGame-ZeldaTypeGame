@@ -1,11 +1,13 @@
 """Colours, sizes and the font used by the HUD and menus.
 
-``joystix.ttf`` is flagged in CREDITS.md and must be replaced before release.
+The font is Wingtip Pixel by SpritePilot, CC0 1.0. It is drawn on an 8 px grid, so
+only sizes that are multiples of 8 stay sharp.
 """
 
-FONT_NAME = "joystix.ttf"
-FONT_SMALL = 14
-FONT_MEDIUM = 18
+FONT_NAME = "wingtip-pixel.ttf"
+FONT_SMALL = 16
+FONT_MEDIUM = 32
+FONT_LARGE = 48
 
 HEALTH = (196, 48, 48)
 ENERGY = (48, 140, 210)
@@ -17,6 +19,7 @@ PANEL = (12, 16, 28)
 PANEL_EDGE = (220, 220, 230)
 TEXT = (240, 240, 240)
 DIM = (0, 0, 0, 150)
+FADE = (0, 0, 0)
 MUTED = (150, 150, 160)
 
 BAR_WIDTH = 220

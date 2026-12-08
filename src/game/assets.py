@@ -72,7 +72,7 @@ class AssetManager:
         self._animations: dict[str, tuple[pygame.Surface, ...]] = {}
         self._sounds: dict[str, pygame.mixer.Sound | _SilentSound] = {}
         self._fonts: dict[tuple[str, int], pygame.font.Font] = {}
-        self._ground: pygame.Surface | None = None
+        self._grounds: dict[str, pygame.Surface] = {}
         self._mixer_ready: bool | None = None
 
     def image(self, key: str) -> pygame.Surface:
@@ -121,15 +121,22 @@ class AssetManager:
             self._fonts[cache_key] = cached
         return cached
 
-    def ground(self) -> pygame.Surface:
-        """Return the pre-rendered map background. It is opaque, so it uses ``convert``."""
-        if self._ground is None:
-            path = self._graphics_file("tilemap/ground.png")
-            self._ground = pygame.image.load(path).convert()
-        return self._ground
+    def ground(self, path: str | Path) -> pygame.Surface:
+        """Return a pre-rendered area background, converted once per path.
+
+        Ground images are opaque, so they use ``convert`` and are cached by path.
+        """
+        key = str(path)
+        cached = self._grounds.get(key)
+        if cached is None:
+            if not Path(path).is_file():
+                raise AssetError(key)
+            cached = pygame.image.load(path).convert()
+            self._grounds[key] = cached
+        return cached
 
     def preload_level(self, weapons: Mapping[str, WeaponStats]) -> None:
-        """Load the sprites the overworld draws: weapons, the player, objects and grass."""
+        """Load the sprites every area draws: weapons, the player, objects and grass."""
         for stats in weapons.values():
             self.image(stats.graphic)
             for direction in ("up", "down", "left", "right"):
@@ -138,7 +145,6 @@ class AssetManager:
             self.animation(f"player/{folder}")
         self.animation("objects")
         self.animation("grass")
-        self.ground()
 
     def _graphics_file(self, key: str) -> Path:
         return self._relative_file("graphics", key)

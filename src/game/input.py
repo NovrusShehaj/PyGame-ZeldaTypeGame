@@ -89,6 +89,10 @@ class Input:
         pygame.joystick.init()
         self._refresh_joysticks()
 
+    def rebind(self, bindings: Mapping[Action, tuple[int, ...]]) -> None:
+        """Replace the key bindings, for example after the player remaps a key."""
+        self._bindings = dict(bindings)
+
     def process(self, event: pygame.event.Event) -> None:
         """Record a keyboard edge or a controller being attached or removed."""
         if event.type == pygame.KEYDOWN:

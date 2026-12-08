@@ -17,6 +17,9 @@ class _Playfield(Protocol):
 
     level: Level
 
+    def save_now(self) -> None:
+        """Write the save file."""
+
 
 class UpgradeScene(Scene):
     """A row of stat columns drawn over the frozen world.
@@ -50,6 +53,7 @@ class UpgradeScene(Scene):
             name = STAT_NAMES[self.index]
             if self.gameplay.level.player.try_upgrade(name):
                 self.message = f"{name} increased"
+                self.gameplay.save_now()
             else:
                 self.message = "Not enough EXP, or the stat is maxed"
 

@@ -110,7 +110,7 @@ def test_smoke_scripted_input(game, fake_keys, capsys):
 
 
 def test_player_spawns_at_map_marker(game):
-    layout = import_csv_layout(asset("assets", "maps", "map_Entities.csv"))
+    layout = import_csv_layout(asset("assets", "maps", "overworld", "map_Entities.csv"))
     spawn_id = game.level.player.stats.spawn_id
     assert find_spawn(layout, spawn_id, TILESIZE) == (2112, 1344)
     assert game.level.player.rect.topleft == (2112, 1344)
@@ -209,8 +209,14 @@ def test_quit_event_stops_the_game(game):
     assert game.running is False
 
 
-def test_attack_with_real_clock(display, fake_keys):
+def test_attack_with_real_clock(display, fake_keys, tmp_path, monkeypatch):
+    monkeypatch.setattr("game.save.save_dir", lambda: tmp_path)
+    monkeypatch.setattr("game.settings.save_dir", lambda: tmp_path)
     game = App()
+    fake_keys.press(pygame.K_RETURN)
+    game.step()
+    fake_keys.release(pygame.K_RETURN)
+    game.step()
     player = game.level.player
     fake_keys.press(pygame.K_SPACE)
     game.step()

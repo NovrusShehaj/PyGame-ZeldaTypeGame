@@ -401,38 +401,47 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 **Goal:** turn the slice into a small, complete, *original* game.
 
-- [ ] **P3-01 Original identity & rebrand** (M) · fixes D-03
+- [x] **P3-01 Original identity & rebrand** (M) · fixes D-03
   - Choose an original title, setting and protagonist name. Write a one-paragraph premise in `docs/design.md`.
   - Update the window caption, icon (new 32×32 / 256×256 art; `.ico` and `.icns` in P6), package name, README title and repository description.
   - Remove "Zelda" from every user-facing surface. Keep "Zelda-like" only as a genre descriptor in docs, if at all.
   - Replace any asset flagged in P0-08 as non-redistributable. Backlog from the P0-08 audit:
-    - [ ] `graphics/font/joystix.ttf` (Typodermic Desktop EULA, no game embedding): replace with a CC0 or OFL pixel font. Do this **before** `P2-02` builds the HUD, then `git rm` the old font.
-    - [ ] `Zelda.jpg` (unknown license, Nintendo trademark): `git rm` it. It is already unused since `P0-03`.
-    - [ ] `audio/*.wav` SFX: confirm the 8 sound effects come from the Ninja Adventure pack (CC0) before the first public release; otherwise replace them.
+    - [x] `graphics/font/joystix.ttf` (Typodermic Desktop EULA, no game embedding): replace with a CC0 or OFL pixel font. Do this **before** `P2-02` builds the HUD, then `git rm` the old font.
+    - [x] `Zelda.jpg` (unknown license, Nintendo trademark): `git rm` it. It is already unused since `P0-03`.
+    - [x] `audio/*.wav` SFX: confirm the 8 sound effects come from the Ninja Adventure pack (CC0) before the first public release; otherwise replace them.
+      - *Outcome (2026-12-08):* **not confirmed.** The pack's public mirror (`pixel-boy/NinjaAdventure`) contains no `.wav` files, so the effects could not be matched by hash. They remain CC0 on the tutorial's attribution. Confirm against the itch.io download, or replace them, in `P6-05`.
 
-- [ ] **P3-02 Goal, win condition & ending** (M)
+- [x] **P3-02 Goal, win condition & ending** (M)
   - Concrete objective (example: defeat both raccoon guardians to unlock a final shrine/encounter). Add an ending scene with credits that roll from `CREDITS.md`.
 
-- [ ] **P3-03 Save / load** (M)
+- [x] **P3-03 Save / load** (M)
   - JSON save in the user data dir (`platformdirs`): player stats, EXP, position, map ID, defeated unique enemies, flags, `schema_version`.
   - Atomic write (write a temp file, then `os.replace`). On load, run version migrations. If the save is corrupt, keep a backup and start fresh with a notice instead of crashing.
   - Autosave on area change, upgrade purchase and at intervals. Add "Continue" on the title screen.
 
-- [ ] **P3-04 Settings persistence** (S)
+- [x] **P3-04 Settings persistence** (S)
   - `settings.json` for volumes, fullscreen, scale, keybinds, screen shake on/off and show FPS.
 
-- [ ] **P3-05 Map pipeline upgrade & world expansion** (L)
+- [x] **P3-05 Map pipeline upgrade & world expansion** (L)
   - Switch from CSV codes to TMX with `pytmx`, using **object layers with properties** (spawns, triggers, doors, NPCs), or keep CSV plus a sidecar JSON for triggers. Record the choice in an ADR at `docs/adr/0001-map-format.md`.
   - Multiple areas with transition triggers and fades. Use or retire the `Details` / `Floor` layers deliberately.
   - Add 1–2 new areas (e.g. a dungeon interior) built from the existing tilesets.
 
-- [ ] **P3-06 Pickups & drops** (S)
+- [x] **P3-06 Pickups & drops** (S)
   - Health and energy pickups dropped by enemies (`sparkle` effect + sound), with drop tables in `enemies.toml`.
 
-- [ ] **P3-07 NPCs & dialogue (optional for 1.0)** (L)
+- [x] **P3-07 NPCs & dialogue (optional for 1.0)** (L)
   - Data-driven dialogue (`data/dialogue/*.toml`), `INTERACT` action, a typewriter text box and quest flags stored in the save.
 
 **Phase 3 exit criteria (Beta):** original branding; a start-to-finish playthrough with an ending; saves and settings persist; all assets licensed.
+
+**Phase 3 audit notes (2026-12-08):**
+
+- `P3-01`: the font backlog said to replace `joystix.ttf` *before* `P2-02`, but the HUD was built on it. It is replaced here with Wingtip Pixel (CC0). The Ninja Adventure pack's own font was rejected as a replacement: its embedded license reads "FontStruct Non-Commercial License". The import package stays `game`; the distribution name is now `hollow-shrine`. The repository was not renamed.
+- `P3-05`: the CSV-plus-sidecar option was chosen over TMX. Map size is now per area. `map_Floor.csv` and `map_Details.csv` are retired from runtime. See `docs/adr/0001-map-format.md`.
+- `P3-02`: the two raccoon spawns became the unique Elders (`elder_north`, `elder_south`). A third unique enemy, the Warden, waits in the new shrine area.
+- `P3-07` was marked optional and was built anyway.
+- Bugs found and fixed while implementing: player stats and equipment reset on every area change; defeated bosses respawned after a reload; the game-over retry inherited the dead player's resources.
 
 ---
 

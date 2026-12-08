@@ -21,12 +21,15 @@ def _place_beside(player, enemy: Enemy, gap: int = 36) -> None:
 
 
 def test_spawn_counts_match_the_map(game):
-    counts = {390: 0, 391: 0, 392: 0, 393: 0}
+    # 392 (plain raccoon) was replaced by the two unique Elders, 397 and 398.
+    counts = {390: 0, 391: 0, 393: 0, 397: 0, 398: 0}
     for spawn in game.level.spawns:
         if spawn.tile_id in counts:
             counts[spawn.tile_id] += 1
-    assert counts == {390: 17, 391: 4, 392: 2, 393: 12}
+    assert counts == {390: 17, 391: 4, 393: 12, 397: 1, 398: 1}
     assert len(game.level.enemies) == 35
+    elders = [enemy for enemy in game.level.enemies if enemy.stats.unique]
+    assert sorted(enemy.stats.unique for enemy in elders) == ["elder_north", "elder_south"]
 
 
 def test_weapon_hit_damages_enemy_once_per_swing(game, fake_keys):
@@ -84,7 +87,7 @@ def test_enemy_attacks_inside_its_radius(game):
 
 
 def test_enemy_idles_outside_its_notice_radius(game):
-    enemy = _enemy(game, "raccoon")
+    enemy = _enemy(game, "elder_north")
     start = enemy.pos.x
     for _ in range(10):
         game.step()

@@ -1,20 +1,12 @@
-"""Load every CSV map layer and expose the cells the level turns into sprites."""
+"""Load one area's CSV layers and expose the cells the level turns into sprites."""
 
 from csv import reader
 from dataclasses import dataclass
 from pathlib import Path
 
-from game.config import MAP_COLS, MAP_ROWS, TILESIZE
+from game.config import TILESIZE
 from game.data import DataError
-
-LAYER_FILES = {
-    "floor_blocks": "map_FloorBlocks.csv",
-    "grass": "map_Grass.csv",
-    "objects": "map_Objects.csv",
-    "entities": "map_Entities.csv",
-    "floor": "map_Floor.csv",
-    "details": "map_Details.csv",
-}
+from game.world.area import Area
 
 
 def import_csv_layout(path: str | Path) -> list[list[str]]:
@@ -52,22 +44,20 @@ class Spawn:
 
 
 class TileMap:
-    """All six CSV layers for one map.
+    """The CSV layers of one ``Area``.
 
-    Every layer must be ``MAP_COLS`` by ``MAP_ROWS``. Floor and Details are
-    loaded so a bad export fails at startup; the level still draws the
-    pre-rendered ground instead of those layers.
+    ``floor_blocks`` and ``objects`` are required; ``grass`` and ``entities`` are
+    optional and read as empty when absent. Every layer must match the area's size.
+    The overworld's ``map_Floor.csv`` and ``map_Details.csv`` are authoring source and
+    are not loaded (see ``docs/adr/0001-map-format.md``).
     """
 
-    def __init__(self, map_dir: str | Path) -> None:
-        root = Path(map_dir)
+    def __init__(self, area: Area, tilesize: int) -> None:
+        self.area = area
         self.layers: dict[str, list[list[str]]] = {}
-        for name, filename in LAYER_FILES.items():
-            path = root / filename
-            if not path.is_file():
-                raise DataError(f"Missing map layer: {path}")
+        for name, path in area.layer_paths.items():
             layout = import_csv_layout(path)
-            self._validate(layout, filename)
+            self._validate(layout, path, area.cols, area.rows)
             self.layers[name] = layout
 
     @property
@@ -89,7 +79,7 @@ class TileMap:
     def spawns(self) -> tuple[Spawn, ...]:
         """Every marker on the Entities layer."""
         found: list[Spawn] = []
-        for row_index, row in enumerate(self.layers["entities"]):
+        for row_index, row in enumerate(self.layers.get("entities", [])):
             for col_index, col in enumerate(row):
                 if col != "-1":
                     found.append(Spawn(int(col), col_index, row_index))
@@ -97,15 +87,15 @@ class TileMap:
 
     def _cells(self, layer: str) -> tuple[MapCell, ...]:
         cells: list[MapCell] = []
-        for row_index, row in enumerate(self.layers[layer]):
+        for row_index, row in enumerate(self.layers.get(layer, [])):
             for col_index, col in enumerate(row):
                 if col != "-1":
                     cells.append(MapCell(col_index, row_index, int(col)))
         return tuple(cells)
 
-    def _validate(self, layout: list[list[str]], filename: str) -> None:
-        if len(layout) != MAP_ROWS or any(len(row) != MAP_COLS for row in layout):
+    def _validate(self, layout: list[list[str]], path: Path, cols: int, rows: int) -> None:
+        if len(layout) != rows or any(len(row) != cols for row in layout):
             raise DataError(
-                f"{filename} must be {MAP_COLS} columns by {MAP_ROWS} rows, "
+                f"{path.name} must be {cols} columns by {rows} rows, "
                 f"got {len(layout[0]) if layout else 0} by {len(layout)}"
             )

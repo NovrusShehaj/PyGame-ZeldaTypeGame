@@ -8,11 +8,15 @@ HEIGHT = 720
 FPS = 60
 TILESIZE = 64
 
+# The window caption and the name used by menus and the credits.
+GAME_TITLE = "The Hollow Shrine"
+
 # Seconds simulated by one frame. A stall longer than this cannot teleport the player.
 MAX_DT = 0.05
 
-MAP_COLS = 57
-MAP_ROWS = 50
+# The area the game opens in, and the spawn point inside it.
+START_AREA = "overworld"
+START_SPAWN = "start"
 
 # Draw order for future UI. The world itself is Y-sorted rather than layered.
 LAYER_GROUND = 0

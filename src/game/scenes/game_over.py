@@ -52,7 +52,7 @@ class GameOverScene(Scene):
         for offset, label in enumerate(self.choices):
             color = theme.HIGHLIGHT if offset == self.index else theme.TEXT
             rendered = self.font.render(label, True, color)
-            rect = rendered.get_rect(center=(surface.get_width() // 2, 340 + offset * 48))
+            rect = rendered.get_rect(center=(surface.get_width() // 2, 340 + offset * 64))
             surface.blit(rendered, rect)
         hint = self.small.render("Enter confirms    Esc stays on this screen", True, theme.MUTED)
-        surface.blit(hint, hint.get_rect(center=(surface.get_width() // 2, 460)))
+        surface.blit(hint, hint.get_rect(center=(surface.get_width() // 2, 500)))

@@ -35,3 +35,10 @@ class Cooldown:
     def ready(self) -> bool:
         """True when the cooldown has not been started, or its duration has elapsed."""
         return not self.active
+
+    @property
+    def remaining_ms(self) -> int:
+        """Milliseconds left on the cooldown, or 0 when it is ready."""
+        if self._started is None:
+            return 0
+        return max(0, self.duration_ms - (self._now() - self._started))

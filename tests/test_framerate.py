@@ -3,6 +3,7 @@ import pytest
 
 from game.assets import AssetError, AssetManager
 from game.config import MAX_DT
+from game.ui import theme
 
 
 class SequenceClock:
@@ -63,8 +64,8 @@ def test_images_animations_and_fonts_are_cached(display):
     walk = assets.animation("player/down")
     assert assets.animation("player/down") is walk
     assert len(walk) == 4
-    font = assets.font("joystix.ttf", 16)
-    assert assets.font("joystix.ttf", 16) is font
-    assert assets.font("joystix.ttf", 32) is not font
+    font = assets.font(theme.FONT_NAME, 16)
+    assert assets.font(theme.FONT_NAME, 16) is font
+    assert assets.font(theme.FONT_NAME, 32) is not font
     with pytest.raises(AssetError, match="Missing asset"):
         assets.image("weapons/sword/missing.png")

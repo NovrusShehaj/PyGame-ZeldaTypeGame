@@ -1,3 +1,3 @@
-"""Top-down action-adventure game."""
+"""The Hollow Shrine, a top-down action-adventure game."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

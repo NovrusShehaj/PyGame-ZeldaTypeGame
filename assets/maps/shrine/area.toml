@@ -1,0 +1,18 @@
+# The Hollow Shrine: the interior behind the sealed door in the Verdant Reach.
+# The final encounter waits at the altar. See docs/adr/0001-map-format.md.
+
+id = "shrine"
+name = "The Hollow Shrine"
+cols = 15
+rows = 13
+ground = "ground.png"
+
+[spawns]
+entrance = { tile = [7, 11] }
+altar = { tile = [7, 2] }
+
+# The way back out, along the south wall.
+[[transitions]]
+rect = { x = 6, y = 12, w = 3, h = 1 }
+to = "overworld"
+spawn = "from_shrine"

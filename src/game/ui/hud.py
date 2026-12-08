@@ -1,8 +1,11 @@
 """Health, energy, experience and the weapon and magic boxes."""
 
+from collections.abc import Sequence
+
 import pygame
 
 from game.assets import AssetManager
+from game.entities.enemy import Enemy
 from game.entities.player import Player
 from game.ui import theme
 
@@ -14,8 +17,8 @@ class Hud:
         self.assets = assets
         self.font = assets.font(theme.FONT_NAME, theme.FONT_SMALL)
 
-    def draw(self, surface: pygame.Surface, player: Player) -> None:
-        """Paint the bars and the two equipment boxes."""
+    def draw(self, surface: pygame.Surface, player: Player, bosses: Sequence[Enemy] = ()) -> None:
+        """Paint the bars, the two equipment boxes and the nearest boss's health."""
         self._bar(
             surface,
             pygame.Rect(theme.MARGIN, 48, theme.BAR_WIDTH, theme.BAR_HEIGHT),
@@ -56,6 +59,25 @@ class Hud:
         label = self.font.render(f"EXP {player.exp}", True, theme.EXP)
         label_x = surface.get_width() - label.get_width() - theme.MARGIN
         surface.blit(label, (label_x, surface.get_height() - 36))
+        self._boss_bar(surface, player, bosses)
+
+    def _boss_bar(self, surface: pygame.Surface, player: Player, bosses: Sequence[Enemy]) -> None:
+        """Show the name and health of the nearest unique enemy."""
+        alive = [boss for boss in bosses if boss.alive()]
+        if not alive:
+            return
+        boss = min(
+            alive,
+            key=lambda enemy: (
+                (enemy.hitbox.centerx - player.hitbox.centerx) ** 2
+                + (enemy.hitbox.centery - player.hitbox.centery) ** 2
+            ),
+        )
+        width = surface.get_width() - 2 * theme.MARGIN
+        rect = pygame.Rect(theme.MARGIN, theme.MARGIN, width, theme.BAR_HEIGHT)
+        self._bar(surface, rect, boss.health / boss.stats.health, theme.HEALTH)
+        name = self.font.render(boss.stats.title or boss.name, True, theme.TEXT)
+        surface.blit(name, name.get_rect(midbottom=(rect.centerx, rect.top - 4)))
 
     def _bar(
         self,

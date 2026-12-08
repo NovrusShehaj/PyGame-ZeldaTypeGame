@@ -44,7 +44,15 @@ _ENEMY_KEYS = {
     "notice_radius",
     "attack_cooldown_ms",
     "death_effect",
+    "unique",
+    "title",
+    "sprite",
+    "drop",
 }
+_ENEMY_OPTIONAL = {"unique", "title", "sprite", "drop"}
+_DROP_KINDS = {"health", "energy"}
+_DROP_KEYS = {"chance", "amount"}
+_ENEMY_REQUIRED = _ENEMY_KEYS - _ENEMY_OPTIONAL
 _SPELL_COMMON = {"cost", "icon", "frames"}
 _AUDIO_KEYS = {"master", "music", "sfx", "files"}
 _AUDIO_FILES = {"music", "sword", "hit", "death", "heal", "fire", "claw", "slash", "fireball"}
@@ -145,6 +153,15 @@ class ObjectRules:
 
 
 @dataclass(frozen=True)
+class DropChance:
+    """The chance (0 to 1) that a monster drops a pickup, and how much it restores."""
+
+    kind: str
+    chance: float
+    amount: int
+
+
+@dataclass(frozen=True)
 class EnemyStats:
     """One monster archetype loaded from ``data/enemies.toml``."""
 
@@ -161,6 +178,19 @@ class EnemyStats:
     notice_radius: float
     attack_cooldown_ms: int
     death_effect: str
+    # A named, one-of-a-kind enemy. Defeating it sets this flag in the save file.
+    unique: str = ""
+    # Display name shown by the HUD while the enemy is alive.
+    title: str = ""
+    # Graphics folder under monsters/ when it differs from the enemy's name.
+    sprite: str = ""
+    # Pickup drops, at most one of which happens when the monster dies.
+    drops: tuple[DropChance, ...] = ()
+
+    @property
+    def art_folder(self) -> str:
+        """The monsters/ subfolder this enemy's animations are loaded from."""
+        return self.sprite or self.name
 
 
 @dataclass(frozen=True)
@@ -300,7 +330,7 @@ def _load_enemies(table: dict[str, object]) -> EnemyCatalog:
             continue
         label = f"data/enemies.toml [{name}]"
         entry = _as_table(raw, label)
-        _check_keys(entry, _ENEMY_KEYS, _ENEMY_KEYS, label)
+        _check_keys(entry, _ENEMY_KEYS, _ENEMY_REQUIRED, label)
         stats = EnemyStats(
             name=name,
             tile_id=_as_int(entry["id"], f"{label} id"),
@@ -315,6 +345,10 @@ def _load_enemies(table: dict[str, object]) -> EnemyCatalog:
             notice_radius=_as_float(entry["notice_radius"], f"{label} notice_radius"),
             attack_cooldown_ms=_as_int(entry["attack_cooldown_ms"], f"{label} attack_cooldown_ms"),
             death_effect=_as_str(entry["death_effect"], f"{label} death_effect"),
+            unique=_optional_str(entry, "unique", label),
+            title=_optional_str(entry, "title", label),
+            sprite=_optional_str(entry, "sprite", label),
+            drops=_load_drops(entry.get("drop"), label),
         )
         if stats.tile_id in by_id:
             raise DataError(f"{label} reuses spawn id {stats.tile_id}")
@@ -473,13 +507,12 @@ def _validate_graphics(
     objects = graphics / "objects"
     if not objects.is_dir() or not any(objects.glob("*.png")):
         raise DataError(f"Missing object graphics: {objects}")
-    ground = graphics / "tilemap" / "ground.png"
-    _require_graphic(ground, "ground")
+    # Ground images live per area and are checked by load_area().
     icon = graphics / "ui" / "icon.png"
     _require_graphic(icon, "window icon")
     for enemy in enemies.by_name.values():
         for action in ("idle", "move", "attack"):
-            monster_dir = graphics / "monsters" / enemy.name / action
+            monster_dir = graphics / "monsters" / enemy.art_folder / action
             frames = []
             if monster_dir.is_dir():
                 frames = [file for file in monster_dir.glob("*.png") if file.stem.isdigit()]
@@ -562,7 +595,35 @@ def _as_float(value: object, label: str) -> float:
     return float(value)
 
 
+def _load_drops(value: object, label: str) -> tuple[DropChance, ...]:
+    """Read an enemy's ``[drop.*]`` tables into drop chances, in a fixed order."""
+    if value is None:
+        return ()
+    table = _as_table(value, f"{label} drop")
+    _check_keys(table, _DROP_KINDS, set(), f"{label} drop")
+    drops: list[DropChance] = []
+    for kind in sorted(_DROP_KINDS):
+        if kind not in table:
+            continue
+        entry = _as_table(table[kind], f"{label} drop.{kind}")
+        _check_keys(entry, _DROP_KEYS, _DROP_KEYS, f"{label} drop.{kind}")
+        chance = _as_float(entry["chance"], f"{label} drop.{kind} chance")
+        amount = _as_int(entry["amount"], f"{label} drop.{kind} amount")
+        if not 0.0 <= chance <= 1.0:
+            raise DataError(f"{label} drop.{kind} chance must be between 0 and 1")
+        if amount <= 0:
+            raise DataError(f"{label} drop.{kind} amount must be positive")
+        drops.append(DropChance(kind=kind, chance=chance, amount=amount))
+    return tuple(drops)
+
+
 def _optional_int(table: Mapping[str, object], key: str, fallback: int, label: str) -> int:
     if key not in table:
         return fallback
     return _as_int(table[key], f"{label} {key}")
+
+
+def _optional_str(table: Mapping[str, object], key: str, label: str) -> str:
+    if key not in table:
+        return ""
+    return _as_str(table[key], f"{label} {key}")

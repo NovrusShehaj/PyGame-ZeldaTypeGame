@@ -68,6 +68,34 @@ class Vitals:
             return False
         return self._value(name) < self._ceiling(name)
 
+    def snapshot(self) -> tuple[dict[str, float], dict[str, int]]:
+        """Return the current value and cost of every stat, for the save file."""
+        values = {name: self._value(name) for name in STAT_NAMES}
+        costs = {name: self._cost(name) for name in STAT_NAMES}
+        return values, costs
+
+    def restore(self, values: dict[str, float], costs: dict[str, int]) -> None:
+        """Set every stat's value and cost from a save, clamped to its ceiling."""
+        for name in STAT_NAMES:
+            if name in values:
+                self._set_value(name, min(self._ceiling(name), max(0.0, values[name])))
+            if name in costs:
+                self._set_cost(name, max(1, costs[name]))
+
+    def _set_value(self, name: str, value: float) -> None:
+        if name == "health":
+            self.health.maximum = value
+            self.health.current = min(self.health.current, value)
+        elif name == "energy":
+            self.energy.maximum = value
+            self.energy.current = min(self.energy.current, value)
+        elif name == "attack":
+            self.attack.value = value
+        elif name == "magic":
+            self.magic.value = value
+        else:
+            self.speed.value = value
+
     def upgrade(self, name: str) -> bool:
         """Spend EXP to raise ``name``. The next purchase costs more."""
         if not self.can_upgrade(name):

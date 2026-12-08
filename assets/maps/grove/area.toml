@@ -1,0 +1,23 @@
+# A quiet grove west of the Reach. The Keeper lives here.
+# See docs/adr/0001-map-format.md.
+
+id = "grove"
+name = "The Keeper's Grove"
+cols = 11
+rows = 9
+ground = "ground.png"
+
+[spawns]
+entry = { tile = [9, 4] }
+
+# Back east into the Reach.
+[[transitions]]
+rect = { x = 10, y = 3, w = 1, h = 3 }
+to = "overworld"
+spawn = "from_grove"
+
+# The Keeper stands by the pool; talk with F.
+[[npcs]]
+rect = { x = 3, y = 3, w = 3, h = 3 }
+name = "Keeper"
+dialogue = "keeper"

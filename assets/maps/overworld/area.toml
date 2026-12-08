@@ -1,0 +1,27 @@
+# The Verdant Reach: the overworld. See docs/adr/0001-map-format.md.
+# map_Floor.csv and map_Details.csv are authoring source for ground.png and are not loaded.
+
+id = "overworld"
+name = "The Verdant Reach"
+cols = 57
+rows = 50
+ground = "ground.png"
+
+[spawns]
+# The player's starting tile, and the landing spots for each transition back here.
+start = { tile = [33, 21] }
+from_shrine = { tile = [27, 5] }
+from_grove = { tile = [1, 31] }
+
+# West into the Keeper's Grove.
+[[transitions]]
+rect = { x = 0, y = 30, w = 1, h = 3 }
+to = "grove"
+spawn = "entry"
+
+# The shrine door, north of the first Elder. It opens once both Elders are defeated.
+[[doors]]
+rect = { x = 26, y = 3, w = 3, h = 1 }
+to = "shrine"
+spawn = "entrance"
+requires = ["elder_north", "elder_south"]

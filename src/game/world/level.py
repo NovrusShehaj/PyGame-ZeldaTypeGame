@@ -12,14 +12,16 @@ from game.config import TILESIZE
 from game.data import DataError, GameData
 from game.debug import debug
 from game.entities.enemy import Enemy
+from game.entities.pickup import SOUNDS as PICKUP_SOUNDS
+from game.entities.pickup import Pickup
 from game.entities.player import Player
 from game.entities.tile import Tile
 from game.entities.weapon import Weapon
 from game.fx.magic import Flame
 from game.fx.particles import LEAF_EFFECTS, AnimationPlayer
 from game.input import Input
-from game.paths import asset
 from game.ui import theme
+from game.world.area import Area, Npc
 from game.world.camera import YSortCameraGroup
 from game.world.spawns import find_spawn
 from game.world.tilemap import Spawn, TileMap
@@ -33,33 +35,46 @@ _FACING_VECTORS = {
 
 
 class Level:
-    """One loaded map: sprites, combat, the player and the monsters."""
+    """One loaded area: sprites, combat, the player and the monsters."""
 
     def __init__(
         self,
+        area: Area,
+        spawn_name: str,
         assets: AssetManager,
         data: GameData,
         controls: Input,
         audio: AudioManager,
         on_player_death: Callable[[], None],
+        on_transition: Callable[[str, str], None] | None = None,
+        on_unique_defeated: Callable[[str], None] | None = None,
+        flags: dict[str, bool] | None = None,
     ) -> None:
+        self.area = area
         self.assets = assets
         self.data = data
         self.controls = controls
         self.audio = audio
         self.on_player_death = on_player_death
-        self.visible = YSortCameraGroup(assets.ground())
+        self.on_transition = on_transition
+        self.on_unique_defeated = on_unique_defeated
+        # Shared by reference with the gameplay scene, so a flag set anywhere is
+        # visible to the door check and to the save file.
+        self.flags: dict[str, bool] = flags if flags is not None else {}
+        self.visible = YSortCameraGroup(assets.ground(area.folder / area.ground))
         self.obstacles: pygame.sprite.Group = pygame.sprite.Group()
         self.attackables: pygame.sprite.Group = pygame.sprite.Group()
         self.attacks: pygame.sprite.Group = pygame.sprite.Group()
         self.enemies: pygame.sprite.Group = pygame.sprite.Group()
+        self.pickups: pygame.sprite.Group = pygame.sprite.Group()
         self.current_attack: Weapon | None = None
         self.debug_visible = False
         self.player_dead = False
         assets.preload_level(data.weapons)
         self.particles = AnimationPlayer(assets, self.visible)
-        self.tilemap = TileMap(asset("assets", "maps"))
+        self.tilemap = TileMap(area, TILESIZE)
         self.spawns: tuple[Spawn, ...] = self.tilemap.spawns
+        self._spawn_name = spawn_name
         self._create_map()
         audio.play_music()
 
@@ -94,7 +109,7 @@ class Level:
                 hitbox=rules.for_id(cell.tile_id),
             )
 
-        spawn = find_spawn(self.tilemap.layers["entities"], self.data.player.spawn_id, TILESIZE)
+        spawn = self._player_spawn()
         self.player = Player(
             spawn,
             [self.visible],
@@ -112,6 +127,9 @@ class Level:
             stats = self.data.enemies.by_id.get(marker.tile_id)
             if stats is None:
                 continue
+            # A unique enemy the player has already defeated does not come back.
+            if stats.unique and self.flags.get(stats.unique, False):
+                continue
             Enemy(
                 marker.pixel,
                 [self.visible, self.attackables, self.enemies],
@@ -121,6 +139,45 @@ class Level:
                 self.data.enemies,
                 self.player,
             )
+
+    def _player_spawn(self) -> tuple[int, int]:
+        """Pixel position of the named spawn, or the map's spawn marker, or its centre."""
+        tile = self.area.spawns.get(self._spawn_name)
+        if tile is not None:
+            return tile[0] * TILESIZE, tile[1] * TILESIZE
+        entities = self.tilemap.layers.get("entities")
+        if entities:
+            return find_spawn(entities, self.data.player.spawn_id, TILESIZE)
+        return self.area.cols // 2 * TILESIZE, self.area.rows // 2 * TILESIZE
+
+    def _player_tile(self) -> tuple[int, int]:
+        """The tile the player's hitbox centre is in."""
+        center = self.player.hitbox.center
+        return center[0] // TILESIZE, center[1] // TILESIZE
+
+    def npc_here(self) -> Npc | None:
+        """The NPC whose standing area the player is in, if any."""
+        col, row = self._player_tile()
+        for npc in self.area.npcs:
+            if npc.rect.contains(col, row):
+                return npc
+        return None
+
+    def _check_transitions(self) -> None:
+        """Fire the transition or open door under the player, at most once per frame."""
+        if self.on_transition is None:
+            return
+        col, row = self._player_tile()
+        for door in self.area.doors:
+            if door.rect.contains(col, row) and all(
+                self.flags.get(flag, False) for flag in door.requires
+            ):
+                self.on_transition(door.to, door.spawn)
+                return
+        for trigger in self.area.transitions:
+            if trigger.rect.contains(col, row):
+                self.on_transition(trigger.to, trigger.spawn)
+                return
 
     def create_attack(self) -> None:
         """Spawn the equipped weapon and play its swing."""
@@ -162,6 +219,8 @@ class Level:
         self.visible.update(dt)
         self._resolve_attacks()
         self._resolve_enemy_attacks()
+        self._collect_pickups()
+        self._check_transitions()
         if self.player.health > 0:
             self.player.regenerate(dt)
         elif not self.player_dead:
@@ -233,6 +292,47 @@ class Level:
             self.player.gain_exp(enemy.stats.exp)
             self.audio.play("death")
             enemy.kill()
+            if enemy.stats.unique and self.on_unique_defeated is not None:
+                self.on_unique_defeated(enemy.stats.unique)
+            self._drop_loot(enemy)
+
+    def _drop_loot(self, enemy: Enemy) -> None:
+        """Roll the monster's drop table. At most one pickup lands where it died."""
+        for drop in enemy.stats.drops:
+            if random() < drop.chance:
+                Pickup(
+                    drop.kind,
+                    drop.amount,
+                    enemy.hitbox.center,
+                    [self.visible, self.pickups],
+                    self.assets,
+                )
+                return
+
+    def _collect_pickups(self) -> None:
+        """Apply any pickup the player is standing on."""
+        for pickup in list(self.pickups):
+            if not isinstance(pickup, Pickup) or not pickup.collectable:
+                continue
+            if not pickup.rect or not pickup.rect.colliderect(self.player.hitbox):
+                continue
+            if pickup.kind == "health":
+                self.player.heal(pickup.amount)
+            elif pickup.kind == "energy":
+                self.player.vitals.energy.current = min(
+                    self.player.vitals.energy.maximum,
+                    self.player.vitals.energy.current + pickup.amount,
+                )
+            else:
+                continue
+            pickup.collected = True
+            pickup.kill()
+            self.particles.spawn("sparkle", (pickup.base.x, pickup.base.y))
+            self.audio.play(PICKUP_SOUNDS[pickup.kind])
+
+    def living_uniques(self) -> list[Enemy]:
+        """The named enemies still alive in this area, for the boss bar."""
+        return [enemy for enemy in self.enemies if enemy.stats.unique and enemy.health > 0]
 
     def _cut_grass(self, tile: Tile) -> None:
         center = tile.rect.center if tile.rect is not None else tile.hitbox.center

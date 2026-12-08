@@ -35,7 +35,7 @@ class Enemy(Entity):
         self.player = player
         self.obstacle_sprites = obstacle_sprites
         self.animations = {
-            action: assets.animation(f"monsters/{stats.name}/{action}", digits_only=True)
+            action: assets.animation(f"monsters/{stats.art_folder}/{action}", digits_only=True)
             for action in ("idle", "move", "attack")
         }
         self.image = self.animations["idle"][0]

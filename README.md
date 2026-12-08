@@ -1,66 +1,68 @@
-# PyGame Zelda-Type Game
+# The Hollow Shrine
 
 [![CI](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml)
 
-A top-down, Zelda-style action-adventure prototype built with Python and [pygame-ce](https://pyga.me/).
-You explore a hand-built overworld drawn in Tiled, walk behind and in front of trees with depth sorting, and swing five different weapons.
+A complete, original top-down action-adventure game built with Python and
+[pygame-ce](https://pyga.me/). Explore a forest valley, defeat the two Elders who
+have sealed its shrine, and face what waits inside.
 
-> **Status: early prototype.** The overworld, player movement, collision and weapon visuals work.
-> Enemies, health and damage, magic, UI, audio and menus are **not implemented yet**, though the art and sound assets for them are already in the repo.
-> See [Roadmap](#roadmap) and the full plan in [`.agents/PLAN.md`](.agents/PLAN.md).
+> **Status: beta.** The game plays start to finish: a title screen, a quest, a final
+> encounter and an ending. Progress and settings persist between sessions. See
+> [Roadmap](#roadmap) and the full plan in [`.agents/PLAN.md`](.agents/PLAN.md).
 
 ---
 
 ## Table of Contents
 
+- [Story](#story)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Running the Game](#running-the-game)
 - [Controls](#controls)
-- [Weapons](#weapons)
+- [Combat](#combat)
 - [Project Structure](#project-structure)
 - [How It Works](#how-it-works)
-- [Map Data](#map-data)
-- [Assets](#assets)
+- [Maps and Areas](#maps-and-areas)
+- [Save Data and Settings](#save-data-and-settings)
 - [Configuration](#configuration)
-- [Known Issues & Limitations](#known-issues--limitations)
+- [Known Limitations](#known-limitations)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Credits & License](#credits--license)
 
 ---
 
-## Features
+## Story
 
-### Implemented
+A lone wanderer returns to the Verdant Reach, a forest valley whose shrine has gone
+silent. Two masked guardians, the Raccoon Elders, have turned feral and sealed the
+shrine's inner door. Defeat both Elders to open it. The Keeper, who lives in the grove
+to the west, will tell you more. The full premise is in [`docs/design.md`](docs/design.md).
+
+---
+
+## Features
 
 | Feature | Details |
 |---|---|
-| **Overworld map** | A 57 × 50 tile world (3648 × 3200 px at 64 px tiles), built from Tiled CSV layers on top of a pre-rendered ground image. |
-| **Y-sorted camera** | The camera stays centred on the player. Sprites are drawn in order of their vertical position, so the player appears behind objects above them and in front of objects below them. |
-| **Player movement** | 8-directional movement at 300 px/s (keyboard or gamepad). Diagonal speed is normalised, and motion does not depend on the frame rate. |
-| **Collision** | Axis-separated hitbox collision against invisible boundary tiles and solid objects. Tree objects (IDs 2–7) use a narrow trunk hitbox so the player can walk behind the canopy. |
-| **Animation state machine** | 12 animation states (`up/down/left/right` × `move/idle/attack`) are picked automatically from movement and attack state. |
-| **Weapons** | Five weapons. Damage is the player's attack stat plus the weapon's damage. |
-| **Enemies** | Bamboo, squid, spirit and raccoon spawn from the map, chase when they notice you, and attack in range. |
-| **Magic** | Flame lays a line of fire. Heal restores health. Both spend energy. |
-| **HUD and upgrades** | Health, energy, EXP, weapon and magic boxes. `Tab` spends EXP on stats. |
-| **Grass** | Grass tiles are random and can be cut, which scatters leaves. |
-| **Audio** | Looping music and combat sound effects. If the audio device is missing, the game stays silent. |
-| **Debug overlay** | `F3` shows the animation state and a coloured marker on every spawn. |
-
-### Not yet implemented
-
-- A title screen, pause menu and settings. `Esc` still quits while you are exploring.
-- Saving, multiple areas, and an original title. The HUD font is still the flagged `joystix.ttf` and must be replaced before release.
+| **A complete quest** | Defeat the two Elders, open the shrine, beat the Warden, see the ending. |
+| **Three areas** | The Verdant Reach (overworld), the Keeper's Grove and the Hollow Shrine, joined by transitions with a fade. |
+| **Combat** | Five weapons, two spells, four monster types and three unique bosses with a boss bar. |
+| **Progression** | Monsters grant EXP. Spend it on five stats in the upgrade menu. |
+| **Pickups** | Monsters drop health and energy orbs, with drop tables per monster. |
+| **Dialogue** | Talk to the Keeper with `F`. What they say changes as the quest advances. |
+| **Saving** | Autosaves at intervals, on area changes, after upgrades and after boss fights. Continue from the title screen. |
+| **Settings** | Volumes, fullscreen, window scale, key bindings and two toggles, saved between sessions. |
+| **Input** | Keyboard and gamepad, with action-based bindings you can remap. |
 
 ---
 
 ## Requirements
 
-- **Python 3.11 or newer.** CI tests 3.12, 3.13 and 3.14.
-- **pygame-ce 2.5+** (`pygame-ce>=2.5,<3`). Upstream `pygame` has no prebuilt wheel for Python 3.14, so this project standardises on pygame-ce, a drop-in replacement (`import pygame` works unchanged).
+- **Python 3.11 or newer** (tested on 3.12, 3.13 and 3.14)
+- **pygame-ce 2.5 or newer**. Upstream `pygame` has no prebuilt wheel for Python 3.14,
+  so this project uses pygame-ce, a drop-in replacement (`import pygame` works unchanged).
 
 ---
 
@@ -72,59 +74,75 @@ git clone https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame.git
 cd PyGame-ZeldaTypeGame
 
 # 2. Create and activate a virtual environment
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 3. Install the game and the development tools
 pip install -e ".[dev]"
-pre-commit install    # optional: run lint checks on every commit
+
+# 4. Optional: run the lint checks on every commit
+pre-commit install
 ```
 
 ---
 
 ## Running the Game
 
-The game can be launched from any working directory once the package is installed. Asset paths are resolved from the repository root (`src/game/paths.py`), not from the current directory.
+The game can be launched from any working directory. Asset paths are resolved from the
+repository root, not from the current directory.
 
 ```bash
-python -m game
-# or, after installation, the console script:
-game
+python -m game        # after installation
+# or
+game                  # the console script
 ```
 
-The game opens a 1280 × 720 window and caps the frame rate at 60 FPS. Movement is in pixels per second, so a lower frame rate slows the picture without slowing the player.
+The game opens a 1280 × 720 window at 60 FPS. Press `Esc` on the title screen's Quit
+entry, or close the window, to leave the game.
 
 ---
 
 ## Controls
 
-| Action | Keyboard | Gamepad | Notes |
-|---|---|---|---|
-| Move | `W` `A` `S` `D` or Arrow keys | Left stick or D-pad | Diagonal movement is normalised. Up wins over down, and a horizontal direction wins over a vertical one. |
-| Attack | `Space` | A | Swings the current weapon once per press. Duration depends on the weapon (450–800 ms). You can't move during an attack. |
-| Switch weapon | `Q` | Left bumper | Cycles sword → lance → axe → rapier → sai. 200 ms cooldown. Not available mid-attack. |
-| Switch magic | `E` | Right bumper | Cycles flame and heal. Shares the 200 ms switch cooldown. |
-| Magic | `Left Ctrl` | X | Casts the selected spell when you have enough energy. |
-| Upgrade | `Tab` or `M` | Y | Spend EXP. `Esc` closes the menu. |
-| Interact | `F` | — | Binding exists for a later dialogue system. |
-| Toggle debug overlay | `F3` | — | Shows the animation state and spawn markers. Off by default. |
-| Quit | `Esc` or close the window | Start | `Esc` and Start quit while exploring. On the game-over screen, choose Quit. |
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | `W` `A` `S` `D` or arrow keys | Left stick or D-pad |
+| Attack | `Space` | A |
+| Cast magic | `Left Ctrl` | X |
+| Next weapon | `Q` | Left bumper |
+| Next spell | `E` | Right bumper |
+| Talk / interact | `F` | |
+| Upgrade menu | `Tab` or `M` | Y |
+| Debug overlay | `F3` | |
+| Pause / quit | `Esc` | Start |
+| Confirm | `Enter` | A |
+
+`Esc` quits immediately. This is temporary until the pause menu is built. Key bindings
+can be changed in `settings.json`; see [Save Data and Settings](#save-data-and-settings).
 
 ---
 
-## Weapons
+## Combat
 
-Defined in `data/weapons.toml`. Each weapon folder in `assets/graphics/weapons/<name>/` contains `up.png`, `down.png`, `left.png`, `right.png` (attack sprites) and `full.png` (an icon for the future UI). The sprites are loaded once by `AssetManager`.
+Attack duration is `400 ms + weapon cooldown`. Damage is the player's attack stat plus
+the weapon's damage.
 
-Attack duration is `400 ms + cooldown`. A hit deals `attack + damage`.
-
-| Weapon | Cooldown (ms) | Attack duration (ms) | Damage | Status |
+| Weapon | Cooldown (ms) | Attack duration (ms) | Damage |
 |---|---|---|---|
-| Sword | 100 | 500 | 15 | Visual only |
-| Lance | 400 | 800 | 30 | Visual only |
-| Axe | 300 | 700 | 20 | Visual only |
-| Rapier | 50 | 450 | 8 | Visual only |
-| Sai | 80 | 480 | 10 | Visual only |
+| Sword | 100 | 500 | 15 |
+| Lance | 400 | 800 | 30 |
+| Axe | 300 | 700 | 20 |
+| Rapier | 50 | 450 | 8 |
+| Sai | 80 | 480 | 10 |
+
+| Spell | Cost (energy) | Effect |
+|---|---|---|
+| Flame | 20 | A line of five damaging fire tiles in the facing direction. |
+| Heal | 10 | Restores health. |
+
+Energy regenerates at 1% of its maximum per second. Numbers live in
+`data/weapons.toml`, `data/magic.toml` and `data/player.toml`, and the reasoning
+behind them is in [`docs/balance.md`](docs/balance.md).
 
 ---
 
@@ -132,149 +150,160 @@ Attack duration is `400 ms + cooldown`. A hit deals `attack + damage`.
 
 ```
 PyGame-ZeldaTypeGame/
-├── src/game/                 # Importable package (`python -m game`)
-│   ├── __main__.py           # Console entry point
-│   ├── app.py                # Window, clock, main loop, scene stack
-│   ├── config.py             # Resolution, FPS, tile size, layers, colours
-│   ├── paths.py              # Working-directory-independent asset paths (PyInstaller-aware)
+├── src/game/                 # The game package
+│   ├── __main__.py           # Entry point for `python -m game`
+│   ├── app.py                # Window, clock, main loop, settings
+│   ├── config.py             # Engine constants: resolution, FPS, tile size, title
+│   ├── paths.py              # Asset paths that work from any directory
+│   ├── data.py               # Loads data/*.toml into validated dataclasses
+│   ├── save.py               # Atomic JSON saves with schema migration
+│   ├── settings.py           # Player settings
+│   ├── dialogue.py           # Data-driven conversations
 │   ├── assets.py             # Cached images, animations, sounds and fonts
-│   ├── data.py               # Loads data/*.toml into frozen dataclasses
-│   ├── input.py              # Keyboard and gamepad actions
-│   ├── timers.py             # Cooldown with an injectable clock
-│   ├── debug.py              # On-screen debug text (lazy font)
-│   ├── scenes/               # Scene base, stack, and GameplayScene
-│   ├── world/                # TileMap, camera, level, spawn lookup
-│   └── entities/             # Entity, Player, Tile, Weapon
-├── data/                     # player.toml, weapons.toml, objects.toml, keybinds.toml
+│   ├── audio.py              # Music and sound effects
+│   ├── input.py              # Action-based keyboard and gamepad input
+│   ├── timers.py             # Cooldowns with an injectable clock
+│   ├── scenes/               # title, gameplay, upgrade, game over, dialogue, ending, fade
+│   ├── entities/             # player, enemy, weapon, tile, pickup, vitals
+│   ├── world/                # area, tilemap, level, camera, spawns
+│   ├── fx/                   # particles and magic
+│   └── ui/                   # HUD and theme
 ├── assets/
-│   ├── graphics/             # Art (player, weapons, objects, grass, tilemap, monsters, particles, ui)
-│   ├── audio/                # Music and sound effects — unused
-│   ├── maps/                 # Tiled CSV exports (57 columns × 50 rows each)
-│   └── fonts/joystix.ttf     # Pixel font — unused, and **not licensed for bundling**
-├── tests/                    # Headless pytest suite
-├── tools/screenshot.py       # Render a frame to PNG for before/after comparisons
-├── pyproject.toml            # Package metadata, pygame-ce, ruff, mypy, pytest
-├── .github/workflows/ci.yml  # CI: 3 OSes × Python 3.12–3.14, plus mypy
-├── CREDITS.md                # Asset provenance and licensing audit
-├── LICENSE                   # MIT (code)
-├── .agents/PLAN.md           # Roadmap to a polished, production-ready release
-└── README.md
+│   ├── graphics/             # Player, weapons, monsters, objects, particles, UI
+│   ├── audio/                # Music and sound effects
+│   ├── fonts/                # Wingtip Pixel (CC0)
+│   └── maps/                 # One folder per area: CSV layers, ground image, area.toml
+├── data/                     # Weapons, magic, enemies, player, keybinds, objects, dialogue
+├── docs/                     # design.md, balance.md, adr/0001-map-format.md
+├── tests/                    # pytest suite, run headless
+├── tools/                    # screenshot.py, make_icon.py, build_ground.py
+├── pyproject.toml            # Package metadata and tool configuration
+├── CREDITS.md                # Credits and the asset licensing audit
+└── LICENSE                   # MIT
 ```
 
 ---
 
 ## How It Works
 
-### Game loop (`app.py`)
-`App` initialises Pygame, creates the window and pushes a `GameplayScene`. Each frame it ticks the clock, handles events, samples input, updates the scene stack and draws. The simulated step is `min(elapsed_seconds, 0.05)`.
+### Main loop (`app.py`)
+`App` loads settings, opens the window, builds the asset, audio and input services,
+then runs a scene stack. Each frame it pumps events, lets the top scene respond,
+updates the visible scenes with a frame-rate-independent `dt`, and draws them.
+
+### Scenes (`scenes/`)
+A `SceneManager` holds a stack. The title screen replaces itself with gameplay. Menus
+and dialogue push on top and freeze the world beneath them. Area changes push a short
+fade that swaps the level while the screen is black.
 
 ### Level (`world/level.py`)
-`TileMap` loads all six CSV layers and checks that each one is 57 × 50. The level builds sprites from three of them:
+A `Level` is one loaded area. It builds tiles from the CSV layers, spawns the player
+and monsters, resolves weapon hits and enemy attacks, handles pickups and checks
+whether the player has stepped onto a transition or an open door.
 
-- floor blocks → invisible `Tile` in `obstacles`
-- grass → visible `Tile` (also kept in `attackables` for later combat) with a random grass image
-- objects → visible **and** solid `Tile`, with the image chosen by Tiled tile ID
-
-Floor and Details are validated and then ignored; the ground picture is the pre-rendered `ground.png`. The `Player` is spawned from the `394` marker in `map_Entities.csv` (tile 33, 21 → pixel `(2112, 1344)`), falling back to the map centre if the marker is missing. `Level` passes `create_attack` / `destroy_attack` callbacks to the player so the player can spawn and remove `Weapon` sprites without knowing about sprite groups.
-
-### Camera and depth (`YSortCameraGroup`)
-A custom `pygame.sprite.Group` that:
-1. Computes an offset that centres the player on screen.
-2. Blits the large pre-rendered `ground.png` at that offset.
-3. Draws every sprite sorted by `rect.centery`, giving a top-down depth illusion.
-
-### Player (`entities/player.py`)
-Each frame: read input → expire cooldowns → choose the action → animate → move.
-- **Facing** is `UP`, `DOWN`, `LEFT` or `RIGHT`. **Action** is `IDLE`, `MOVE` or `ATTACK`. The animation folder is the facing name while moving (`right`) and `{facing}_idle` / `{facing}_attack` otherwise.
-- **Movement** keeps a float position. The hitbox (the sprite rect shrunk by 26 px vertically) is derived from it and moved one axis at a time. Speed is 300 px/s.
-- **Input** asks for actions such as `ATTACK`, never for a raw key. Attack, magic and weapon switch happen once per press. Held directions keep the player moving.
-- **Cooldowns** are `Cooldown` objects. Attack duration is `attack_ms + weapon cooldown_ms` (450–800 ms depending on the weapon).
-
-### Tiles (`entities/tile.py`)
-`Tile` stores a `sprite_type` (`invisible`, `grass` or `object`). Objects are shifted up one tile so they stand on their grid cell. Hitbox rules come from `data/objects.toml`: the default shrinks the rect by 10 px vertically, and object ids 2–7 use a trunk-only box.
+### Player and stats (`entities/`)
+The player keeps a float position and a hitbox separate from its image. `Vitals`
+holds health, energy, EXP and the five upgradeable stats, and can be captured to and
+restored from a save.
 
 ---
 
-## Map Data
+## Maps and Areas
 
-The world was designed in [Tiled](https://www.mapeditor.org/) and exported as one CSV per layer. `-1` means an empty cell. All layers are 57 × 50 tiles.
+Each area is a folder under `assets/maps/` with an `area.toml` sidecar and one CSV
+layer per Tiled layer. The sidecar declares the area's size, its ground image, named
+spawn points, transitions, doors and NPCs. Every layer is validated against the
+declared size, so areas can be any shape.
 
-| Layer | Values | Used? |
+The decision to keep Tiled CSV with a TOML sidecar, rather than switch to TMX, is
+recorded in [`docs/adr/0001-map-format.md`](docs/adr/0001-map-format.md).
+
+| Area | Size (tiles) | Contents |
 |---|---|---|
-| `FloorBlocks` | `395` = solid | ✅ collision |
-| `Grass` | `8`, `9`, `10` | ✅ any non-empty value spawns a random grass sprite |
-| `Objects` | `0`–`20` | ✅ maps directly to `assets/graphics/objects/<id>.png` |
-| `Entities` | `390`–`393` = enemy spawns (35 total), `394` = player spawn | ✅ player spawn; ❌ enemy spawns (planned) |
-| `Floor` / `Details` | Tileset indices | ❌ visual floor comes from pre-rendered `ground.png` |
+| `overworld` | 57 × 50 | The Verdant Reach. 33 monsters, the two Elders, the grove entrance and the shrine door. |
+| `grove` | 11 × 9 | The Keeper's Grove. The Keeper lives here. |
+| `shrine` | 15 × 13 | The Hollow Shrine. Two guards and the Warden. |
 
-> **Object image ordering:** `import_folder()` sorts filenames in natural order (`0, 01, 02 … 20`), so list position matches the numeric Tiled ID. It loads only `.png` files directly inside the folder (not subfolders). **Keep this naming scheme** if you add objects, or IDs will map to the wrong images.
+The overworld's `map_Floor.csv` and `map_Details.csv` are authoring source for its
+ground image and are not loaded at runtime.
 
 ---
 
-## Assets
+## Save Data and Settings
 
-| Folder | Contents | Used in code |
-|---|---|---|
-| `assets/graphics/player` | 12 animation sets | ✅ |
-| `assets/graphics/weapons` | 5 weapons × 5 sprites | ✅ |
-| `assets/graphics/objects` | 21 world objects | ✅ |
-| `assets/graphics/grass` | 3 variants | ✅ |
-| `assets/graphics/tilemap/ground.png` | Full map background | ✅ |
-| `assets/graphics/monsters` | 4 enemies × 3 animations | ❌ |
-| `assets/graphics/particles` | ~20 effects | ❌ |
-| `assets/fonts/joystix.ttf` | Pixel font | ❌ |
-| `assets/audio/` | 1 music track, 8 SFX | ❌ |
+Both files live in the user data directory that `platformdirs` resolves for your
+operating system, under the name `hollow-shrine`.
+
+**`save.json`** holds the player's stats, EXP, position, current area, equipment,
+upgrade costs, quest flags, defeated bosses and play time. It is written atomically: a
+temporary file is written first and then moved into place, so a crash cannot leave a
+half-written save. A save from an older schema is migrated on load. A corrupt save is
+renamed to `save.corrupt` and the game starts fresh with a notice on the title screen.
+
+**`settings.json`** holds volumes, fullscreen, window scale, key bindings, and the
+screen shake and show-FPS toggles. Unreadable values fall back to their defaults. Key
+bindings are written as key names, for example `"attack": ["space"]`.
 
 ---
 
 ## Configuration
 
-Engine constants live in `src/game/config.py`. Content lives in `data/`:
+| File | Contents |
+|---|---|
+| `data/player.toml` | Movement and attack timing, starting stats, stat maximums and upgrade costs. |
+| `data/weapons.toml` | Weapon order, cooldowns, damage and icons. |
+| `data/magic.toml` | Spell order, costs, strength and icons. |
+| `data/enemies.toml` | Every monster's stats, drop table, and for bosses the `unique` flag and `title`. |
+| `data/objects.toml` | Tile hitbox rules. |
+| `data/keybinds.toml` | Default key bindings. |
+| `data/audio.toml` | Volumes and the names of music and sound files. |
+| `data/dialogue/*.toml` | Conversations, with pages chosen by quest flags. |
 
-| Setting | Default | Where |
-|---|---|---|
-| `WIDTH`, `HEIGHT` | `1280`, `720` | `config.py` — window size in pixels |
-| `FPS` | `60` | `config.py` — frame-rate cap. Movement stays at 300 px/s if the cap changes |
-| `TILESIZE` | `64` | `config.py` — tile size in pixels. Must match the map and art |
-| `speed_px_s` | `300` | `data/player.toml` |
-| `attack_ms`, `anim_fps`, `switch_ms` | `400`, `9`, `200` | `data/player.toml` |
-| `spawn_id` | `394` | `data/player.toml` — Tiled entity id of the player spawn |
-| weapons | see [Weapons](#weapons) | `data/weapons.toml` |
-| object hitboxes | trunk for ids 2–7 | `data/objects.toml` |
-| key bindings | see [Controls](#controls) | `data/keybinds.toml` |
+Unknown keys, missing graphics and bad values are rejected when the game starts, with
+a message naming the file and the key.
 
 ---
 
-## Known Issues & Limitations
+## Known Limitations
 
-1. **Camera isn't clamped** to the map edges, so black space appears when you walk near the world border.
-2. **No pause menu or title screen.** `Esc` and Start quit immediately while exploring. Game over can quit or retry.
-3. **`joystix.ttf` is not licensed for bundling in a game.** The HUD uses it today. Replace it before release (see [CREDITS.md](CREDITS.md)).
-4. **`Zelda.jpg` has an unknown license** and is no longer used. It will be deleted in the rebrand.
+1. **No pause menu.** `Esc` quits immediately.
+2. **No title-screen settings or credits entries.** Settings can be edited in
+   `settings.json`; the credits roll at the end of the game.
+3. **The camera is not clamped** to the map edges, so black space appears near the
+   world border.
+4. **The Warden and the Elders reuse existing monster art.** Original boss art is
+   planned for the polish phase.
+5. **Eight sound effects are attributed but not hash-verified.** See note 1 in
+   [CREDITS.md](CREDITS.md).
+6. **No packaged builds yet.** The game runs from source. Desktop builds are planned
+   for the release phase.
 
 ---
 
 ## Roadmap
 
-The full, phased plan to take this prototype to a polished, production-ready game is in **[`.agents/PLAN.md`](.agents/PLAN.md)**. In short:
+The full, phased plan is in [`.agents/PLAN.md`](.agents/PLAN.md). Phases 0 to 3 are
+complete:
 
-1. **Foundation:** dependency manifest, run-from-anywhere asset paths, linting, CI smoke tests, quick bug fixes.
-2. **Architecture:** package layout, asset cache, scene stack, delta-time movement, action-based input and a shared `Entity` base class. Done in Phase 1.
-3. **Core gameplay:** enemies, damage, magic, particles, HUD, audio, upgrades and game over. Done in Phase 2.
-4. **Content & identity:** original title and branding, map entity spawns, save/load, more areas.
-5. **Polish & UX:** title, pause and settings menus, camera clamping, screen scaling and fullscreen, game feel, accessibility.
-6. **Quality:** automated tests, profiling and performance budgets, logging and crash reports.
-7. **Release:** packaged desktop builds (PyInstaller), optional web build (pygbag), versioning, licensing, itch.io distribution.
+1. **Foundation** (done): dependencies, asset paths, linting, CI, headless tests.
+2. **Architecture** (done): package layout, data-driven config, scene stack,
+   frame-rate-independent movement, action-based input.
+3. **Core gameplay** (done): combat, monsters, magic, HUD, audio, upgrades.
+4. **Content and persistence** (done): original identity, quest and ending, saving,
+   settings, multiple areas, pickups, dialogue.
+5. **Polish**: title, pause and settings menus, camera clamping, game feel,
+   accessibility.
+6. **Quality**: broader tests, performance work, logging and crash reports.
+7. **Release**: packaged desktop builds, versioning, store pages.
 
 ---
 
 ## Contributing
 
-This is a personal learning project, but suggestions are welcome:
-
-1. Fork the repo and create a feature branch.
-2. Install the development tools (`pip install -e ".[dev]"`) and keep the checks green: `ruff check . && ruff format --check .`, `mypy src` and `pytest -q`.
-3. Keep the game runnable after every change (`python -m game`).
+1. Fork the repository and create a feature branch.
+2. Install the development dependencies and keep the checks green:
+   `ruff check . && ruff format --check .`, `mypy src` and `pytest -q`.
+3. Keep the game runnable after every change.
 4. Open a pull request describing what changed and how you tested it.
 
 ---
@@ -282,8 +311,14 @@ This is a personal learning project, but suggestions are welcome:
 ## Credits & License
 
 - **Engine:** [pygame-ce](https://pyga.me/)
-- **Map editor:** [Tiled](https://www.mapeditor.org/)
-- **Tutorial basis:** the project structure follows Clear Code's *"Creating a Zelda style game in Python"* Pygame tutorial, and the art and audio assets come from that tutorial's bundle (Ninja Adventure Asset Pack by Pixel-boy and AAA, CC0).
-- *"Zelda"* is a trademark of Nintendo. This is an unaffiliated fan/learning project. "Zelda-type" describes the genre only.
+- **Art and music:** Ninja Adventure Asset Pack by Pixel-boy and AAA, CC0
+- **Font:** Wingtip Pixel by SpritePilot, CC0
+- **Tutorial basis:** the project began from Clear Code's *"Creating a Zelda style
+  game in Python"* tutorial, CC0
 
-**License:** the code is released under the [MIT License](LICENSE). Third-party assets keep their own licenses; see [CREDITS.md](CREDITS.md) for the full provenance and licensing audit, including two assets flagged as not redistributable (`joystix.ttf`, `Zelda.jpg`).
+"Zelda" is a trademark of Nintendo. This is an unaffiliated, original game. The word
+appears only as the name of the tutorial the project started from.
+
+**License:** the code is released under the [MIT License](LICENSE). Third-party assets
+keep their own licenses. See [CREDITS.md](CREDITS.md) for the full provenance and
+licensing audit.

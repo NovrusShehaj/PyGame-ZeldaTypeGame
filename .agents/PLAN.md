@@ -213,51 +213,51 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 **Goal:** anyone can clone, install and run the game from anywhere, and CI catches regressions. No structural moves yet.
 
-- [ ] **P0-01 Dependency manifest** (S)
+- [x] **P0-01 Dependency manifest** (S)
   - Add `requirements.txt` (`pygame-ce>=2.5,<3`) and `requirements-dev.txt` (`pytest`, `ruff`, `mypy`, `pre-commit`).
   - *Accept:* fresh venv on Python 3.12, 3.13 and 3.14 → `pip install -r requirements.txt` → game runs.
 
-- [ ] **P0-02 Working-directory-independent asset paths** (S) · fixes D-01
+- [x] **P0-02 Working-directory-independent asset paths** (S) · fixes D-01
   - Create `code/paths.py` with `BASE_DIR` (repo root, PyInstaller-aware) and `asset(*parts)` ([Appendix A.1](#a1-pathspy)).
   - Replace every `'../…'` literal listed in D-01 (including the `graphics` paths inside `weapon_data`).
   - *Accept:* `python code/main.py` from the repo root **and** `cd code && python main.py` both run. `grep -rn "\.\./" code/` returns nothing.
 
-- [ ] **P0-03 Quick bug-fix sweep** (M) · fixes D-04, D-05, D-08–D-16, D-22
-  - [ ] Rename `HEIGTH` → `HEIGHT` everywhere.
-  - [ ] Delete `WORLD_MAP` and the commented-out spawn block in `level.py`.
-  - [ ] Remove the `graphics/test/player.png` load. Start with `self.animations['down_idle'][0]`. Delete `graphics/test/`.
-  - [ ] Spawn the player from the `394` cell in `map_Entities.csv` (pixel = col/row × TILESIZE). Fall back to the map centre if missing.
-  - [ ] Attack duration = `attack_cooldown + weapon_data[weapon]['cooldown']`.
-  - [ ] Edge-trigger attack, magic and switch: act on `KEYDOWN`, or compare with the previous frame's key state.
-  - [ ] `Level.run`: call `update()` **before** `custom_draw()`.
-  - [ ] Debug overlay off by default. Toggle with `F3`.
-  - [ ] `Esc` quits (temporary until the pause menu in P4-02).
-  - [ ] `debug.py`: create the font lazily on first call; no `pygame.init()` at import.
-  - [ ] `tile.py`: `surface: pygame.Surface | None = None`, create the surface inside `__init__`.
-  - [ ] `support.import_folder`: non-recursive, `.png` only, natural sort ([Appendix A.2](#a2-import_folder-with-natural-sort)). Object ordering must stay identical. Add a test for it.
-  - [ ] Window icon: export a 32×32 RGBA PNG (`graphics/ui/icon.png`) and use it. The final art arrives in P3-01.
+- [x] **P0-03 Quick bug-fix sweep** (M) · fixes D-04, D-05, D-08–D-16, D-22
+  - [x] Rename `HEIGTH` → `HEIGHT` everywhere.
+  - [x] Delete `WORLD_MAP` and the commented-out spawn block in `level.py`.
+  - [x] Remove the `graphics/test/player.png` load. Start with `self.animations['down_idle'][0]`. Delete `graphics/test/`.
+  - [x] Spawn the player from the `394` cell in `map_Entities.csv` (pixel = col/row × TILESIZE). Fall back to the map centre if missing.
+  - [x] Attack duration = `attack_cooldown + weapon_data[weapon]['cooldown']`.
+  - [x] Edge-trigger attack, magic and switch: act on `KEYDOWN`, or compare with the previous frame's key state.
+  - [x] `Level.run`: call `update()` **before** `custom_draw()`.
+  - [x] Debug overlay off by default. Toggle with `F3`.
+  - [x] `Esc` quits (temporary until the pause menu in P4-02).
+  - [x] `debug.py`: create the font lazily on first call; no `pygame.init()` at import.
+  - [x] `tile.py`: `surface: pygame.Surface | None = None`, create the surface inside `__init__`.
+  - [x] `support.import_folder`: non-recursive, `.png` only, natural sort ([Appendix A.2](#a2-import_folder-with-natural-sort)). Object ordering must stay identical. Add a test for it.
+  - [x] Window icon: export a 32×32 RGBA PNG (`graphics/ui/icon.png`) and use it. The final art arrives in P3-01.
   - *Accept:* smoke test passes. Spawn position is `(2112, 1344)` area. Lance attack visibly lasts longer than rapier. Holding `Space` attacks once.
 
-- [ ] **P0-04 Linting & formatting** (S) · fixes D-19 (part)
+- [x] **P0-04 Linting & formatting** (S) · fixes D-19 (part)
   - Configure `ruff` (rules `E,F,W,B,UP,N,I,SIM`; line length 100) and `ruff format`. Add a `pre-commit` config.
   - Replace every `from settings import *` with explicit imports.
   - *Accept:* `ruff check . && ruff format --check .` reports 0 findings.
 
-- [ ] **P0-05 Headless smoke test & screenshot tool** (M)
+- [x] **P0-05 Headless smoke test & screenshot tool** (M)
   - `tests/conftest.py`: set `SDL_VIDEODRIVER=dummy` and `SDL_AUDIODRIVER=dummy` before importing pygame; provide a `FakeKeys` fixture for scripted input.
   - `tests/test_smoke.py`: build `Game`, run ~300 frames with scripted input (walk 4 directions, attack in each direction with every weapon, cycle weapons, cast magic). Assert there are no exceptions, the player moved, the weapon sprite appears and disappears, and the weapon cycle order is correct. Real-time cooldowns need either `clock.tick(FPS)` per frame or an injected clock (see P1-06).
   - `tools/screenshot.py`: render frame N with a fixed RNG seed to `screenshots/<name>.png` for before/after comparisons.
   - *Accept:* `pytest -q` passes locally in under 30 s.
 
-- [ ] **P0-06 Continuous integration** (S)
+- [x] **P0-06 Continuous integration** (S)
   - `.github/workflows/ci.yml`: matrix {ubuntu, windows, macos} × {3.12, 3.13, 3.14} → install → ruff → pytest (headless).
   - *Accept:* green CI badge in README.
 
-- [ ] **P0-07 Repo hygiene** (S)
+- [x] **P0-07 Repo hygiene** (S)
   - Extend `.gitignore`: `.venv/`, `*.pyc`, `build/`, `dist/`, `*.spec` output, `.mypy_cache/`, `.ruff_cache/`, `.pytest_cache/`, `screenshots/`, `.DS_Store`.
   - Add `.editorconfig` (LF, 4-space Python, final newline).
 
-- [ ] **P0-08 Asset provenance & licensing audit** (S, **start early**: it can block release)
+- [x] **P0-08 Asset provenance & licensing audit** (S, **start early**: it can block release)
   - Create `CREDITS.md` listing every asset folder with its source, author, license and URL. The tutorial bundle's art, audio, `joystix.ttf` and `Zelda.jpg` must each be traced to an original license.
   - Flag any asset whose license doesn't allow redistribution or commercial use. Add replacements to the P3-01 backlog.
   - Choose a code license (MIT recommended) and add `LICENSE`.
@@ -392,7 +392,10 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
   - Choose an original title, setting and protagonist name. Write a one-paragraph premise in `docs/design.md`.
   - Update the window caption, icon (new 32×32 / 256×256 art; `.ico` and `.icns` in P6), package name, README title and repository description.
   - Remove "Zelda" from every user-facing surface. Keep "Zelda-like" only as a genre descriptor in docs, if at all.
-  - Replace any asset flagged in P0-08 as non-redistributable.
+  - Replace any asset flagged in P0-08 as non-redistributable. Backlog from the P0-08 audit:
+    - [ ] `graphics/font/joystix.ttf` (Typodermic Desktop EULA, no game embedding): replace with a CC0 or OFL pixel font. Do this **before** `P2-02` builds the HUD, then `git rm` the old font.
+    - [ ] `Zelda.jpg` (unknown license, Nintendo trademark): `git rm` it. It is already unused since `P0-03`.
+    - [ ] `audio/*.wav` SFX: confirm the 8 sound effects come from the Ninja Adventure pack (CC0) before the first public release; otherwise replace them.
 
 - [ ] **P3-02 Goal, win condition & ending** (M)
   - Concrete objective (example: defeat both raccoon guardians to unlock a final shrine/encounter). Add an ending scene with credits that roll from `CREDITS.md`.
@@ -526,6 +529,7 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 ```python
 """Resolve asset paths independent of the working directory (dev + PyInstaller)."""
+
 import sys
 from pathlib import Path
 
@@ -543,6 +547,7 @@ BASE_DIR = _base_dir()
 
 def asset(*parts: str) -> str:
     return str(BASE_DIR.joinpath(*parts))
+
 
 # usage: pygame.image.load(asset("graphics", "tilemap", "ground.png"))
 ```
@@ -601,8 +606,8 @@ class Cooldown:
 
 ```python
 class Scene:
-    blocks_update = True   # scenes below do not update while this is on top
-    draws_below = False    # e.g. Pause draws gameplay underneath
+    blocks_update = True  # scenes below do not update while this is on top
+    draws_below = False  # e.g. Pause draws gameplay underneath
 
     def __init__(self, app: "App") -> None:
         self.app = app
@@ -622,7 +627,7 @@ while self.running:
         self.input.process(event)
         self.scenes.top.handle_event(event)
     self.scenes.top.update(dt)
-    self.scenes.draw(self.screen)   # draws from the lowest visible scene upward
+    self.scenes.draw(self.screen)  # draws from the lowest visible scene upward
     pygame.display.flip()
 ```
 
@@ -632,7 +637,7 @@ while self.running:
 target = pygame.Vector2(player.rect.center) - (self.half_w, self.half_h)
 target.x = max(0, min(target.x, map_w - screen_w))
 target.y = max(0, min(target.y, map_h - screen_h))
-self.offset += (target - self.offset) * min(1, CAMERA_LERP * dt)   # or self.offset = target
+self.offset += (target - self.offset) * min(1, CAMERA_LERP * dt)  # or self.offset = target
 ```
 
 ---

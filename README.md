@@ -1,6 +1,8 @@
 # PyGame Zelda-Type Game
 
-A top-down, Zelda-style action-adventure prototype built with Python and [Pygame](https://www.pygame.org/) / [pygame-ce](https://pyga.me/).
+[![CI](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml)
+
+A top-down, Zelda-style action-adventure prototype built with Python and [pygame-ce](https://pyga.me/).
 You explore a hand-built overworld drawn in Tiled, walk behind and in front of trees with depth sorting, and swing five different weapons.
 
 > **Status: early prototype.** The overworld, player movement, collision and weapon visuals work.
@@ -58,11 +60,8 @@ You explore a hand-built overworld drawn in Tiled, walk behind and in front of t
 
 ## Requirements
 
-- **Python 3.9+** (verified on Python 3.14)
-- **pygame-ce 2.5+** (recommended) **or** pygame 2.x
-
-> ⚠️ **Python 3.14 users:** upstream `pygame` has no prebuilt wheel for Python 3.14, so `pip install pygame` tries to compile from source and fails.
-> Use **`pygame-ce`**, which is a drop-in replacement (`import pygame` works unchanged). This project was verified running on `pygame-ce 2.5.8`.
+- **Python 3.12, 3.13 or 3.14**
+- **pygame-ce 2.5+** (`pygame-ce>=2.5,<3`). Upstream `pygame` has no prebuilt wheel for Python 3.14, so this project standardises on pygame-ce, a drop-in replacement (`import pygame` works unchanged).
 
 ---
 
@@ -77,19 +76,24 @@ cd PyGame-ZeldaTypeGame
 python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 
-# 3. Install the game library
-pip install pygame-ce             # or: pip install pygame   (Python ≤ 3.13)
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# For development (tests, linting, pre-commit)
+pip install -r requirements-dev.txt
+pre-commit install    # optional: run lint checks on every commit
 ```
 
 ---
 
 ## Running the Game
 
-**Run the game from inside the `code/` directory.** All asset paths are relative (`../graphics/...`, `../map/...`), so launching from anywhere else crashes with `FileNotFoundError`.
+The game can be launched from any working directory. Asset paths are resolved from the repository root (`code/paths.py`), not from the current directory.
 
 ```bash
-cd code
-python main.py
+python code/main.py        # from the repository root
+# or
+cd code && python main.py
 ```
 
 The game opens a 1280 × 720 window and runs at 60 FPS.
@@ -101,10 +105,11 @@ The game opens a 1280 × 720 window and runs at 60 FPS.
 | Action | Keys | Notes |
 |---|---|---|
 | Move | `W` `A` `S` `D` or Arrow keys | Diagonal movement is normalised. |
-| Attack | `Space` | Swings the current weapon for 400 ms. Holding it attacks repeatedly. You can't move during an attack. |
+| Attack | `Space` | Swings the current weapon once per press. Duration depends on the weapon (450–800 ms). You can't move during an attack. |
 | Switch weapon | `Q` | Cycles sword → lance → axe → rapier → sai. 200 ms cooldown. Not available mid-attack. |
 | Magic | `Left Ctrl` | *Placeholder:* plays the attack pose and prints `magic` to the console. |
-| Quit | Close the window | There is no in-game menu or `Esc` binding yet. |
+| Toggle debug overlay | `F3` | Shows the player's animation state in the top-left corner. Off by default. |
+| Quit | `Esc` or close the window | `Esc` quits immediately until the pause menu arrives (see roadmap). |
 
 ---
 
@@ -112,15 +117,15 @@ The game opens a 1280 × 720 window and runs at 60 FPS.
 
 Defined in `code/settings.py` (`weapon_data`). Each weapon folder in `graphics/weapons/<name>/` contains `up.png`, `down.png`, `left.png`, `right.png` (attack sprites) and `full.png` (an icon for the future UI).
 
-| Weapon | Cooldown (ms) | Damage | Status |
-|---|---|---|---|
-| Sword | 100 | 15 | Visual only |
-| Lance | 400 | 30 | Visual only |
-| Axe | 300 | 20 | Visual only |
-| Rapier | 50 | 8 | Visual only |
-| Sai | 80 | 10 | Visual only |
+Attack duration is `400 ms + cooldown`. The `damage` value isn't used yet because there are no targets.
 
-> The `cooldown` and `damage` values aren't used yet. Every attack currently lasts a fixed 400 ms (`Player.attack_cooldown`).
+| Weapon | Cooldown (ms) | Attack duration (ms) | Damage | Status |
+|---|---|---|---|
+| Sword | 100 | 500 | 15 | Visual only |
+| Lance | 400 | 800 | 30 | Visual only |
+| Axe | 300 | 700 | 20 | Visual only |
+| Rapier | 50 | 450 | 8 | Visual only |
+| Sai | 80 | 480 | 10 | Visual only |
 
 ---
 
@@ -128,15 +133,16 @@ Defined in `code/settings.py` (`weapon_data`). Each weapon folder in `graphics/w
 
 ```
 PyGame-ZeldaTypeGame/
-├── code/                     # All game source code (run from here)
+├── code/                     # All game source code
 │   ├── main.py               # Entry point: window, icon, clock, main loop
-│   ├── level.py              # Level (map building, attack lifecycle) + YSortCameraGroup
+│   ├── level.py              # Level (map building, spawn, attack lifecycle) + YSortCameraGroup
 │   ├── player.py             # Player sprite: input, status, animation, movement, collision, cooldowns
 │   ├── weapon.py             # Weapon sprite placed next to the player while attacking
 │   ├── tile.py               # Static map tiles (boundary, grass, objects) and their hitboxes
-│   ├── support.py            # Helpers: CSV layout loader, image-folder loader
-│   ├── settings.py           # Screen size, FPS, tile size, weapon stats (+ an unused legacy WORLD_MAP)
-│   └── debug.py              # On-screen debug text helper
+│   ├── support.py            # Helpers: CSV layout loader, natural-sort image-folder loader, spawn finder
+│   ├── settings.py           # Screen size, FPS, tile size, weapon stats
+│   ├── paths.py              # Working-directory-independent asset paths (PyInstaller-aware)
+│   └── debug.py              # On-screen debug text helper (lazy font)
 ├── map/                      # Tiled CSV exports (57 columns × 50 rows each)
 │   ├── map_FloorBlocks.csv   # Invisible collision boundaries
 │   ├── map_Grass.csv         # Grass placement
@@ -152,10 +158,19 @@ PyGame-ZeldaTypeGame/
 │   ├── tilemap/              # ground.png (full pre-rendered map), Floor.png, details.png tilesets
 │   ├── monsters/             # bamboo, raccoon, spirit, squid (idle/move/attack) — unused
 │   ├── particles/            # ~20 particle/effect animations — unused
-│   ├── font/joystix.ttf      # Pixel font for future UI — unused
-│   └── test/                 # Early placeholder sprites (player.png, rock.png)
+│   ├── font/joystix.ttf      # Pixel font — unused, and **not licensed for bundling** (see CREDITS.md)
+│   └── ui/icon.png           # 32 × 32 window icon
 ├── audio/                    # Music (main.ogg) and sound effects — unused
-├── Zelda.jpg                 # Window icon
+├── tests/                    # Headless pytest suite (smoke test + unit tests)
+├── tools/screenshot.py       # Render a frame to PNG for before/after comparisons
+├── requirements.txt          # Runtime dependency (pygame-ce)
+├── requirements-dev.txt      # pytest, ruff, mypy, pre-commit
+├── ruff.toml                 # Lint and format rules
+├── pytest.ini                # Test discovery and path config
+├── .pre-commit-config.yaml   # pre-commit hooks
+├── .github/workflows/ci.yml  # CI: 3 OSes × Python 3.12–3.14
+├── CREDITS.md                # Asset provenance and licensing audit
+├── LICENSE                   # MIT (code)
 ├── .agents/PLAN.md           # Roadmap to a polished, production-ready release
 └── README.md
 ```
@@ -174,7 +189,7 @@ PyGame-ZeldaTypeGame/
 - `grass` → visible `Tile` with a random grass image
 - `object` → visible **and** solid `Tile`, with the image chosen by Tiled tile ID
 
-The `Player` is spawned at a fixed pixel position `(2000, 1430)`. `Level` also owns the current attack. It passes `create_attack` / `destroy_attack` callbacks to the player so the player can spawn and remove `Weapon` sprites without knowing about sprite groups.
+The `Player` is spawned from the `394` marker in `map_Entities.csv` (tile 33, 21 → pixel `(2112, 1344)`), falling back to the map centre if the marker is missing. `Level` also owns the current attack. It passes `create_attack` / `destroy_attack` callbacks to the player so the player can spawn and remove `Weapon` sprites without knowing about sprite groups.
 
 ### Camera and depth (`YSortCameraGroup`)
 A custom `pygame.sprite.Group` that:
@@ -186,7 +201,8 @@ A custom `pygame.sprite.Group` that:
 Each frame: `input()` → `cooldowns()` → `get_status()` → `animate()` → `move()`.
 - **Status** is a string such as `down`, `left_idle` or `up_attack`. It is also the key into the animation dictionary.
 - **Movement** moves a separate `hitbox` (the sprite rect shrunk by 26 px vertically) one axis at a time, resolving collisions per axis. The image rect then follows the hitbox.
-- **Cooldowns** use `pygame.time.get_ticks()` timestamps for attack duration and weapon-switch delay.
+- **Input** is edge-triggered for attack, magic and weapon switch: a key acts once per press, not continuously while held. Movement is level-triggered (held keys keep moving).
+- **Cooldowns** use `pygame.time.get_ticks()` timestamps. Attack duration is `attack_cooldown + weapon cooldown` (450–800 ms depending on the weapon).
 
 ### Tiles (`tile.py`)
 `Tile` stores a `sprite_type` (`invisible`, `grass` or `object`). Objects are 128 px tall, so they're shifted up one tile to stand on their grid cell. Hitboxes are the rect shrunk by 10 px, except tree objects (IDs 2–7), which get a small trunk-only hitbox.
@@ -202,10 +218,10 @@ The world was designed in [Tiled](https://www.mapeditor.org/) and exported as on
 | `FloorBlocks` | `395` = solid | ✅ collision |
 | `Grass` | `8`, `9`, `10` | ✅ any non-empty value spawns a random grass sprite |
 | `Objects` | `0`–`20` | ✅ maps directly to `graphics/objects/<id>.png` |
-| `Entities` | `390`–`393` = enemy spawns (35 total), `394` = player spawn | ❌ player spawn is hardcoded instead |
+| `Entities` | `390`–`393` = enemy spawns (35 total), `394` = player spawn | ✅ player spawn; ❌ enemy spawns (planned) |
 | `Floor` / `Details` | Tileset indices | ❌ visual floor comes from pre-rendered `ground.png` |
 
-> **Object image ordering:** `import_folder()` sorts filenames alphabetically. The object images are named `0.png, 01.png, …, 09.png, 10.png, …` so that alphabetical order matches the numeric Tiled IDs. **Keep this naming scheme** if you add objects, or IDs will map to the wrong images.
+> **Object image ordering:** `import_folder()` sorts filenames in natural order (`0, 01, 02 … 20`), so list position matches the numeric Tiled ID. It loads only `.png` files directly inside the folder (not subfolders). **Keep this naming scheme** if you add objects, or IDs will map to the wrong images.
 
 ---
 
@@ -218,7 +234,6 @@ The world was designed in [Tiled](https://www.mapeditor.org/) and exported as on
 | `graphics/objects` | 21 world objects | ✅ |
 | `graphics/grass` | 3 variants | ✅ |
 | `graphics/tilemap/ground.png` | Full map background | ✅ |
-| `graphics/test/player.png` | Placeholder | ⚠️ loaded, then immediately replaced by the animation |
 | `graphics/monsters` | 4 enemies × 3 animations | ❌ |
 | `graphics/particles` | ~20 effects | ❌ |
 | `graphics/font/joystix.ttf` | Pixel font | ❌ |
@@ -232,9 +247,10 @@ Edit `code/settings.py`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `WIDTH`, `HEIGTH` | `1280`, `720` | Window size in pixels (note: `HEIGTH` is spelled this way in code) |
+| `WIDTH`, `HEIGHT` | `1280`, `720` | Window size in pixels |
 | `FPS` | `60` | Frame-rate cap. Movement speed is per frame, so changing this changes game speed |
 | `TILESIZE` | `64` | Tile size in pixels. Must match the map and art |
+| `PLAYER_SPAWN_ID` | `394` | Tiled entity ID used as the player spawn marker |
 | `weapon_data` | see [Weapons](#weapons) | Weapon stats and icon paths |
 
 Player tuning (`speed = 5`, `attack_cooldown = 400`, `animation_speed = 0.15`) currently lives in `Player.__init__` in `player.py`.
@@ -243,17 +259,13 @@ Player tuning (`speed = 5`, `attack_cooldown = 400`, `animation_speed = 0.15`) c
 
 ## Known Issues & Limitations
 
-1. **Must be launched from `code/`.** Asset paths are relative to the working directory.
-2. **Weapon stats are ignored.** Attack duration is a fixed 400 ms, and no damage is dealt because there are no targets yet.
-3. **Hardcoded player spawn** `(2000, 1430)` instead of the `394` marker in `map_Entities.csv`.
-4. **Frame-rate-dependent movement.** Speed is in pixels per frame, not per second.
-5. **Camera isn't clamped** to the map edges, so black space appears when you walk near the world border.
-6. **Debug overlay is always on** (top-left shows the animation state).
-7. **No way to quit except closing the window.** There's no pause menu, `Esc` binding or title screen.
-8. **Holding `Space` auto-repeats attacks.** Input is level-triggered rather than press-triggered.
-9. **Window icon** is a 518 × 612 greyscale JPEG. Icons render best as small (32 × 32) PNGs with transparency.
-10. **No dependency file, tests, linting or CI** yet.
-11. `settings.WORLD_MAP` is leftover prototype data and is no longer used.
+1. **No damage yet.** Weapon `damage` values exist but nothing reads them, because there are no enemies or destructibles.
+2. **Frame-rate-dependent movement.** Speed is in pixels per frame, not per second, so the game slows down if the frame rate drops.
+3. **Camera isn't clamped** to the map edges, so black space appears when you walk near the world border.
+4. **No pause menu or title screen.** `Esc` quits immediately; this is temporary until the pause menu is built.
+5. **Magic is a placeholder** that prints `magic` to the console.
+6. **`joystix.ttf` is not licensed for bundling in a game.** It is unused today and must be replaced before the HUD is built (see [CREDITS.md](CREDITS.md)).
+7. **`Zelda.jpg` has an unknown license** and is no longer used. It will be deleted in the rebrand.
 
 ---
 
@@ -276,16 +288,17 @@ The full, phased plan to take this prototype to a polished, production-ready gam
 This is a personal learning project, but suggestions are welcome:
 
 1. Fork the repo and create a feature branch.
-2. Keep the game runnable after every change (`cd code && python main.py`).
-3. Open a pull request describing what changed and how you tested it.
+2. Install the development dependencies (`pip install -r requirements-dev.txt`) and keep the checks green: `ruff check . && ruff format --check .` and `pytest -q`.
+3. Keep the game runnable after every change (`python code/main.py`).
+4. Open a pull request describing what changed and how you tested it.
 
 ---
 
 ## Credits & License
 
-- **Engine:** [Pygame](https://www.pygame.org/) / [pygame-ce](https://pyga.me/)
+- **Engine:** [pygame-ce](https://pyga.me/)
 - **Map editor:** [Tiled](https://www.mapeditor.org/)
-- **Tutorial basis:** the project structure follows Clear Code's *"Creating a Zelda style game in Python"* Pygame tutorial, and the art, audio, font and map assets come from that tutorial's asset bundle. These are third-party assets. Check each asset's original license before redistributing or selling the game.
+- **Tutorial basis:** the project structure follows Clear Code's *"Creating a Zelda style game in Python"* Pygame tutorial, and the art and audio assets come from that tutorial's bundle (Ninja Adventure Asset Pack by Pixel-boy and AAA, CC0).
 - *"Zelda"* is a trademark of Nintendo. This is an unaffiliated fan/learning project. "Zelda-type" describes the genre only.
 
-**License:** no license has been chosen yet, so all rights are reserved by default. See the release phase of [`.agents/PLAN.md`](.agents/PLAN.md) for licensing to-dos.
+**License:** the code is released under the [MIT License](LICENSE). Third-party assets keep their own licenses; see [CREDITS.md](CREDITS.md) for the full provenance and licensing audit, including two assets flagged as not redistributable (`joystix.ttf`, `Zelda.jpg`).

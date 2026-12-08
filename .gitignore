@@ -1,2 +1,15 @@
 __pycache__
 venv
+.venv/
+*.pyc
+build/
+dist/
+*.spec
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+screenshots/
+.DS_Store
+
+# Perch local workspace config
+.perch/

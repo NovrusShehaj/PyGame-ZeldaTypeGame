@@ -1,11 +1,38 @@
-# Player tuning. Speeds are pixels per second; animation is frames per second.
-speed_px_s = 300
+# Movement timing. Speeds in the tables below are pixels per second.
 attack_ms = 400
 anim_fps = 9
 switch_ms = 200
-
-# Tiled entity id used as the player spawn marker in the Entities layer.
 spawn_id = 394
-
-# Shrink the sprite rect vertically to get the collision box (pixels).
 hitbox_inflate_y = -26
+
+exp = 0
+iframe_ms = 500
+# Fraction of maximum energy restored each second.
+energy_regen_per_s = 0.01
+upgrade_cost = 100
+upgrade_cost_growth = 1.4
+
+[health]
+base = 100
+max = 300
+step = 20
+
+[energy]
+base = 60
+max = 140
+step = 20
+
+[attack]
+base = 10
+max = 20
+step = 2
+
+[magic]
+base = 4
+max = 10
+step = 1
+
+[speed]
+base = 300
+max = 420
+step = 20

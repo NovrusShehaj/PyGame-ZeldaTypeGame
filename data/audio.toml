@@ -1,0 +1,14 @@
+master = 0.8
+music = 0.45
+sfx = 0.8
+
+[files]
+music = "main.ogg"
+sword = "sword.wav"
+hit = "hit.wav"
+death = "death.wav"
+heal = "heal.wav"
+fire = "fire.wav"
+claw = "attack/claw.wav"
+slash = "attack/slash.wav"
+fireball = "attack/fireball.wav"

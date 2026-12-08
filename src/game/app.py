@@ -3,6 +3,7 @@
 import pygame
 
 from game.assets import AssetManager
+from game.audio import AudioManager
 from game.config import COLOR_BLACK, FPS, HEIGHT, MAX_DT, WIDTH
 from game.data import GameData, load_game_data
 from game.input import Input
@@ -32,6 +33,7 @@ class App:
         self.dt = 1 / FPS
         self.data: GameData = load_game_data()
         self.assets = AssetManager()
+        self.audio = AudioManager(self.assets, self.data.audio)
         self.input = Input(self.data.keybinds)
         self.scenes = SceneManager()
         self.scenes.push(GameplayScene(self))

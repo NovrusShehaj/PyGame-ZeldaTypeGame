@@ -100,9 +100,11 @@ def test_smoke_scripted_input(game, fake_keys, capsys):
     seen_weapons.append(player.weapon)
     assert seen_weapons == WEAPONS + [WEAPONS[0]]
 
+    energy = player.energy
     press(game, fake_keys, pygame.K_LCTRL)
     assert player.attacking
-    assert capsys.readouterr().out == "magic\n"
+    assert capsys.readouterr().out == ""
+    assert player.energy == pytest.approx(energy - player.spells[player.spell].cost, abs=1)
     run_frames(game, math.ceil(player.attack_duration_ms / FRAME_MS) + 2)
     assert not player.attacking
 

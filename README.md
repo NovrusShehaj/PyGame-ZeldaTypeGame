@@ -42,19 +42,18 @@ You explore a hand-built overworld drawn in Tiled, walk behind and in front of t
 | **Player movement** | 8-directional movement at 300 px/s (keyboard or gamepad). Diagonal speed is normalised, and motion does not depend on the frame rate. |
 | **Collision** | Axis-separated hitbox collision against invisible boundary tiles and solid objects. Tree objects (IDs 2–7) use a narrow trunk hitbox so the player can walk behind the canopy. |
 | **Animation state machine** | 12 animation states (`up/down/left/right` × `move/idle/attack`) are picked automatically from movement and attack state. |
-| **Weapons** | Five weapons (sword, lance, axe, rapier, sai) with per-direction sprites that are placed relative to the player during an attack. |
-| **Weapon switching** | Cycle weapons with a 200 ms switch cooldown. |
-| **Randomised grass** | Grass tiles pick one of three random variants each time the game starts. |
-| **Debug overlay** | `debug()` helper that draws any value on-screen (currently shows the player's animation state). |
+| **Weapons** | Five weapons. Damage is the player's attack stat plus the weapon's damage. |
+| **Enemies** | Bamboo, squid, spirit and raccoon spawn from the map, chase when they notice you, and attack in range. |
+| **Magic** | Flame lays a line of fire. Heal restores health. Both spend energy. |
+| **HUD and upgrades** | Health, energy, EXP, weapon and magic boxes. `Tab` spends EXP on stats. |
+| **Grass** | Grass tiles are random and can be cut, which scatters leaves. |
+| **Audio** | Looping music and combat sound effects. If the audio device is missing, the game stays silent. |
+| **Debug overlay** | `F3` shows the animation state and a coloured marker on every spawn. |
 
-### Not yet implemented (assets already present)
+### Not yet implemented
 
-- Enemies: four monster types (`bamboo`, `raccoon`, `spirit`, `squid`) with idle, move and attack animations. Spawn points already exist in `map_Entities.csv`.
-- Combat damage: each weapon has `damage` and `cooldown_ms` in `data/weapons.toml`, but the game doesn't use them yet.
-- Magic: flame and heal particle animations exist. Pressing Left Ctrl only prints `magic` to the console.
-- Particles: leaf, smoke, slash, claw, sparkle, thunder, nova, aura and more.
-- UI: health and energy bars, weapon and magic selection boxes (the `joystix.ttf` pixel font is included).
-- Audio: background music (`main.ogg`) and SFX for sword, hit, death, heal, fire, claw, slash and fireball.
+- A title screen, pause menu and settings. `Esc` still quits while you are exploring.
+- Saving, multiple areas, and an original title. The HUD font is still the flagged `joystix.ttf` and must be replaced before release.
 
 ---
 
@@ -104,11 +103,12 @@ The game opens a 1280 × 720 window and caps the frame rate at 60 FPS. Movement 
 | Move | `W` `A` `S` `D` or Arrow keys | Left stick or D-pad | Diagonal movement is normalised. Up wins over down, and a horizontal direction wins over a vertical one. |
 | Attack | `Space` | A | Swings the current weapon once per press. Duration depends on the weapon (450–800 ms). You can't move during an attack. |
 | Switch weapon | `Q` | Left bumper | Cycles sword → lance → axe → rapier → sai. 200 ms cooldown. Not available mid-attack. |
-| Switch magic | `E` | Right bumper | Binding exists. Magic itself is still a placeholder. |
-| Magic | `Left Ctrl` | X | *Placeholder:* plays the attack pose and prints `magic` to the console. |
+| Switch magic | `E` | Right bumper | Cycles flame and heal. Shares the 200 ms switch cooldown. |
+| Magic | `Left Ctrl` | X | Casts the selected spell when you have enough energy. |
+| Upgrade | `Tab` or `M` | Y | Spend EXP. `Esc` closes the menu. |
 | Interact | `F` | — | Binding exists for a later dialogue system. |
-| Toggle debug overlay | `F3` | — | Shows the player's animation state in the top-left corner. Off by default. |
-| Quit | `Esc` or close the window | Start | `Esc` and Start quit immediately until the pause menu arrives (see roadmap). |
+| Toggle debug overlay | `F3` | — | Shows the animation state and spawn markers. Off by default. |
+| Quit | `Esc` or close the window | Start | `Esc` and Start quit while exploring. On the game-over screen, choose Quit. |
 
 ---
 
@@ -116,7 +116,7 @@ The game opens a 1280 × 720 window and caps the frame rate at 60 FPS. Movement 
 
 Defined in `data/weapons.toml`. Each weapon folder in `assets/graphics/weapons/<name>/` contains `up.png`, `down.png`, `left.png`, `right.png` (attack sprites) and `full.png` (an icon for the future UI). The sprites are loaded once by `AssetManager`.
 
-Attack duration is `400 ms + cooldown`. The `damage` value isn't used yet because there are no targets.
+Attack duration is `400 ms + cooldown`. A hit deals `attack + damage`.
 
 | Weapon | Cooldown (ms) | Attack duration (ms) | Damage | Status |
 |---|---|---|---|
@@ -247,12 +247,10 @@ Engine constants live in `src/game/config.py`. Content lives in `data/`:
 
 ## Known Issues & Limitations
 
-1. **No damage yet.** Weapon `damage` values exist but nothing reads them, because there are no enemies or destructibles.
-2. **Camera isn't clamped** to the map edges, so black space appears when you walk near the world border.
-3. **No pause menu or title screen.** `Esc` and Start quit immediately; this is temporary until the pause menu is built.
-4. **Magic is a placeholder** that prints `magic` to the console.
-5. **`joystix.ttf` is not licensed for bundling in a game.** It is unused today and must be replaced before the HUD is built (see [CREDITS.md](CREDITS.md)).
-6. **`Zelda.jpg` has an unknown license** and is no longer used. It will be deleted in the rebrand.
+1. **Camera isn't clamped** to the map edges, so black space appears when you walk near the world border.
+2. **No pause menu or title screen.** `Esc` and Start quit immediately while exploring. Game over can quit or retry.
+3. **`joystix.ttf` is not licensed for bundling in a game.** The HUD uses it today. Replace it before release (see [CREDITS.md](CREDITS.md)).
+4. **`Zelda.jpg` has an unknown license** and is no longer used. It will be deleted in the rebrand.
 
 ---
 
@@ -262,7 +260,7 @@ The full, phased plan to take this prototype to a polished, production-ready gam
 
 1. **Foundation:** dependency manifest, run-from-anywhere asset paths, linting, CI smoke tests, quick bug fixes.
 2. **Architecture:** package layout, asset cache, scene stack, delta-time movement, action-based input and a shared `Entity` base class. Done in Phase 1.
-3. **Core gameplay:** player stats, enemies and AI, damage with knockback and invincibility frames, destructible grass, magic, particles, UI, audio, upgrade menu.
+3. **Core gameplay:** enemies, damage, magic, particles, HUD, audio, upgrades and game over. Done in Phase 2.
 4. **Content & identity:** original title and branding, map entity spawns, save/load, more areas.
 5. **Polish & UX:** title, pause and settings menus, camera clamping, screen scaling and fullscreen, game feel, accessibility.
 6. **Quality:** automated tests, profiling and performance budgets, logging and crash reports.

@@ -1,12 +1,13 @@
-"""The player character: input, weapons, animation and collision."""
+"""The player character: input, weapons, magic, animation and collision."""
 
 from collections.abc import Callable, Mapping, Sequence
 
 import pygame
 
 from game.assets import AssetManager
-from game.data import PLAYER_ANIMATION_FOLDERS, PlayerStats, WeaponStats
+from game.data import PLAYER_ANIMATION_FOLDERS, PlayerStats, SpellStats, WeaponStats
 from game.entities.entity import Action, Entity, Facing
+from game.entities.vitals import STAT_NAMES, Vitals
 from game.input import Action as InputAction
 from game.input import Input
 from game.timers import Cooldown
@@ -15,11 +16,10 @@ from game.timers import Cooldown
 class Player(Entity):
     """The controlled character.
 
-    Attack, magic and weapon switching are edge-triggered. Movement is not:
-    held directions keep the player moving. While an attack (or the magic
-    placeholder) is active the player cannot move or switch weapons. The frame
-    an attack ends, the animation returns to the walking pose; the idle pose
-    waits until the following frame, which is how the previous controller behaved.
+    Attack, magic and switching are edge-triggered. Movement is not: held
+    directions keep the player moving. While an attack or spell is active the
+    player cannot move or switch. The frame an attack ends, the animation
+    returns to the walking pose; idle waits until the following frame.
     """
 
     def __init__(
@@ -29,9 +29,11 @@ class Player(Entity):
         obstacle_sprites: pygame.sprite.Group,
         create_attack: Callable[[], None],
         destroy_attack: Callable[[], None],
+        cast_spell: Callable[[str], None],
         assets: AssetManager,
         stats: PlayerStats,
         weapons: Mapping[str, WeaponStats],
+        spells: Mapping[str, SpellStats],
         controls: Input,
     ) -> None:
         super().__init__(groups)
@@ -44,34 +46,108 @@ class Player(Entity):
         self.pos = pygame.Vector2(self.hitbox.center)
         self.facing = Facing.DOWN
         self.action = Action.MOVE
-        self.speed = stats.speed_px_s
         self.anim_fps = stats.anim_fps
         self.stats = stats
+        self.vitals = Vitals(stats)
+        self.speed = self.vitals.speed.value
         self.weapons = weapons
+        self.spells = spells
         self.controls = controls
         self.obstacle_sprites = obstacle_sprites
         self.create_attack = create_attack
         self.destroy_attack = destroy_attack
+        self.cast_spell = cast_spell
 
         self.attacking = False
         self.attack_duration_ms = stats.attack_ms
         self.attack_cooldown = Cooldown(stats.attack_ms)
         self.switch_cooldown = Cooldown(stats.switch_ms)
+        self.hurt = Cooldown(stats.iframe_ms)
         self.weapon_names = tuple(weapons)
         self.weapon_index = 0
+        self.spell_names = tuple(spells)
+        self.spell_index = 0
+        self.switch_highlight = ""
 
     @property
     def weapon(self) -> str:
         """Name of the equipped weapon."""
         return self.weapon_names[self.weapon_index]
 
+    @property
+    def spell(self) -> str:
+        """Name of the selected spell."""
+        return self.spell_names[self.spell_index]
+
+    @property
+    def health(self) -> float:
+        """Current health."""
+        return self.vitals.health.current
+
+    @property
+    def energy(self) -> float:
+        """Current energy."""
+        return self.vitals.energy.current
+
+    @property
+    def exp(self) -> int:
+        """Experience available to spend."""
+        return self.vitals.exp
+
+    @property
+    def attack_power(self) -> float:
+        """The attack stat added to weapon damage."""
+        return self.vitals.attack.value
+
+    @property
+    def magic_power(self) -> float:
+        """The magic stat added to spell strength."""
+        return self.vitals.magic.value
+
     def update(self, dt: float) -> None:
         """Read input, expire timers, pick an animation and move."""
+        if self.invincible and not self.hurt.active:
+            self.invincible = False
+        if self.health <= 0:
+            self.direction.update(0, 0)
+            self.animate(dt)
+            return
+        self.speed = self.vitals.speed.value
         self._read_input()
         self._update_cooldowns()
         self._update_action()
         self.animate(dt)
         self.move(dt)
+
+    def regenerate(self, dt: float) -> None:
+        """Restore energy over time."""
+        self.vitals.regenerate(dt)
+
+    def gain_exp(self, amount: int) -> None:
+        """Add experience from a defeated monster."""
+        self.vitals.exp += amount
+
+    def heal(self, amount: float) -> None:
+        """Restore health up to the current maximum."""
+        self.vitals.heal(amount)
+
+    def take_damage(self, amount: float) -> bool:
+        """Lose health unless the player is currently invincible."""
+        if self.invincible or self.health <= 0:
+            return False
+        self.vitals.health.current = max(0, self.vitals.health.current - amount)
+        self.invincible = True
+        self.hurt.start(self.stats.iframe_ms)
+        return True
+
+    def try_upgrade(self, name: str) -> bool:
+        """Spend EXP on ``name`` when it is one of the five stats."""
+        if name not in STAT_NAMES:
+            return False
+        upgraded = self.vitals.upgrade(name)
+        if upgraded:
+            self.speed = self.vitals.speed.value
+        return upgraded
 
     def _read_input(self) -> None:
         if self.attacking:
@@ -97,13 +173,21 @@ class Player(Entity):
             self.create_attack()
 
         if self.controls.just_pressed(InputAction.MAGIC):
-            self._begin_attack(self.stats.attack_ms)
-            print("magic")
+            spell = self.spells[self.spell]
+            if self.energy >= spell.cost:
+                self.vitals.energy.current -= spell.cost
+                self._begin_attack(self.stats.attack_ms)
+                self.cast_spell(self.spell)
 
         if self.controls.just_pressed(InputAction.NEXT_WEAPON) and self.switch_cooldown.ready:
             self.switch_cooldown.start()
-            count = len(self.weapon_names)
-            self.weapon_index = (self.weapon_index + 1) % count
+            self.switch_highlight = "weapon"
+            self.weapon_index = (self.weapon_index + 1) % len(self.weapon_names)
+
+        if self.controls.just_pressed(InputAction.NEXT_MAGIC) and self.switch_cooldown.ready:
+            self.switch_cooldown.start()
+            self.switch_highlight = "magic"
+            self.spell_index = (self.spell_index + 1) % len(self.spell_names)
 
     def _begin_attack(self, duration_ms: int) -> None:
         self.attacking = True

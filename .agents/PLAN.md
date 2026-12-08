@@ -332,15 +332,15 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 **Goal:** a complete combat-and-progression loop using the assets already in the repo.
 
-- [ ] **P2-01 Player stats & resources** (S)
+- [x] **P2-01 Player stats & resources** (S)
   - `data/player.toml`: base and max values for `health`, `energy`, `attack`, `magic`, `speed`, plus starting `exp`.
   - Energy regenerates over time (e.g. 1% of max per second, tunable).
 
-- [ ] **P2-02 HUD** (M)
+- [x] **P2-02 HUD** (M)
   - Health and energy bars (top-left), EXP counter (bottom-right), current weapon box (`weapons/*/full.png`), current magic box. Highlight the box during the switch cooldown.
   - Use `joystix.ttf`. Centralise colours and sizes in `ui/theme.py`. Draw in screen space after the world.
 
-- [ ] **P2-03 Enemies & AI** (L)
+- [x] **P2-03 Enemies & AI** (L)
   - `Enemy(Entity)` with stats from `data/enemies.toml`: `health`, `exp`, `damage`, `attack_type`, `speed_px_s`, `resistance`, `attack_radius`, `notice_radius`, `attack_cooldown_ms`.
   - Spawn from `Entities` IDs `390–393`. The likely mapping, based on spawn counts, is 390 = bamboo (17, common/weak), 391 = spirit (4, fast), 392 = raccoon (2, mini-boss), 393 = squid (12, standard). **Verify** by drawing spawn markers in the debug overlay before committing.
   - AI state from distance to player: `idle` (> notice radius) → `move` (chase) → `attack` (≤ attack radius, when the cooldown is ready).
@@ -353,41 +353,47 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
     | spirit | Skirmisher | Fast, fragile, long notice radius |
     | raccoon | Mini-boss | High HP and damage, slow, large reach, big EXP |
 
-- [ ] **P2-04 Combat resolution** (M) · completes D-04
+- [x] **P2-04 Combat resolution** (M) · completes D-04
   - Weapon hits: collide the attack sprite with `attackables`. Damage = `player.attack + weapon.damage`.
   - Enemy hits: when the enemy attacks within radius, damage the player and play the `attack_type` particle.
   - Invincibility frames: player ~500 ms, enemy ~300 ms, shown with sine-based alpha flicker.
   - Knockback: enemy pushed opposite the player by `resistance`. Collision is respected during knockback.
   - Enemy death: death particles, EXP to the player, removal.
 
-- [ ] **P2-05 Destructible grass** (S)
+- [x] **P2-05 Destructible grass** (S)
   - Grass goes in `attackables`. On hit: remove it and spawn a random `leaf1–leaf6` particle (randomly mirrored).
 
-- [ ] **P2-06 Magic system** (M) · fixes D-21
+- [x] **P2-06 Magic system** (M) · fixes D-21
   - `data/magic.toml`: `flame` (damage, cost, icon `particles/flame/fire.png`, frames `particles/flame/frames`) and `heal` (strength, cost, icon `particles/heal/heal.png`, frames `particles/heal/frames` + `aura`).
   - Cycle magic with `NEXT_MAGIC` (e.g. `E`). Cast with `MAGIC` when energy is at least the cost.
   - Flame: a line of damaging fire tiles in the facing direction (with collision against attackables). Heal: restores health, capped at max.
 
-- [ ] **P2-07 Particle system** (M)
+- [x] **P2-07 Particle system** (M)
   - `AnimationPlayer` preloads all particle animations. `ParticleEffect(Sprite)` plays once and kills itself.
   - Effect mapping (example): attack types `slash`, `claw`, `thunder`, `leaf_attack`; deaths `smoke`, `smoke2`, `smoke_orange`, `nova`, `raccoon`, `bamboo`; magic `flame`, `heal`, `aura`; pickups `sparkle`.
 
-- [ ] **P2-08 Audio** (M) · fixes D-23
+- [x] **P2-08 Audio** (M) · fixes D-23
   - `AudioManager`: looping music (`main.ogg`) plus named SFX (`sword`, `hit`, `death`, `heal`, `fire`, `claw`, `slash`, `fireball`). Master, music and SFX volumes.
   - Normalise filenames to lowercase (`git mv audio/Fire.wav audio/fire.wav`).
   - **Safe init:** if `pygame.mixer.init()` fails (no audio device or CI), switch to a silent no-op mode. Never crash.
 
-- [ ] **P2-09 Upgrade menu** (M)
+- [x] **P2-09 Upgrade menu** (M)
   - `UpgradeScene` pushed over gameplay (e.g. `Tab` or `M`). One column per stat with current value, cost and a bar.
   - Spending EXP raises the stat by a step and increases the next cost. Values are capped at max. Usable by keyboard and gamepad.
 
-- [ ] **P2-10 Death & game over** (S)
+- [x] **P2-10 Death & game over** (S)
   - At 0 HP: death effect + sound, then push `GameOverScene` (Retry / Quit to title). Retry rebuilds the level (later: reloads the last save).
 
-- [ ] **P2-11 Balance pass & playtest** (M)
+- [x] **P2-11 Balance pass & playtest** (M)
   - Write `docs/balance.md` with a table of all tuning values and the reasoning. Run 3+ full playtests and record time-to-kill, damage taken and EXP curve. Adjust the data files only, not the code.
 
 **Phase 2 exit criteria (Alpha):** explore, fight all 4 enemy types, use both magics, level up, die and retry, all with sound and HUD. No placeholders such as `print()`.
+
+**Implementation notes:**
+
+- Spawn counts on `map_Entities.csv` match the plan: 390 bamboo ×17, 391 spirit ×4, 392 raccoon ×2, 393 squid ×12. The debug overlay draws those markers.
+- `joystix.ttf` is still the HUD font named by P2-02. It remains flagged in `CREDITS.md` and is replaced in P3-01 before release.
+- Notice radii are inside the 362 px gap between the player spawn and the nearest monster, so a new game does not start in combat.
 
 ---
 

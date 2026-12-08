@@ -24,8 +24,11 @@ def _natural_key(path: Path) -> list[int | str]:
     ]
 
 
-def import_folder(folder: str | Path) -> list[pygame.Surface]:
-    """Load every PNG directly inside ``folder`` (non-recursive), in natural order."""
+def import_folder(folder: str | Path, *, digits_only: bool = False) -> list[pygame.Surface]:
+    """Load every PNG directly inside ``folder`` (non-recursive), in natural order.
+
+    ``digits_only`` skips export duplicates such as ``0 - Copy.png``.
+    """
     files = sorted(
         (
             file
@@ -34,6 +37,8 @@ def import_folder(folder: str | Path) -> list[pygame.Surface]:
         ),
         key=lambda file: (_natural_key(file), file.name),
     )
+    if digits_only:
+        files = [file for file in files if file.stem.isdigit()]
     return [pygame.image.load(file).convert_alpha() for file in files]
 
 
@@ -45,6 +50,10 @@ class _SilentSound:
         return None
 
     def stop(self) -> None:
+        """Do nothing."""
+        return None
+
+    def set_volume(self, volume: float) -> None:
         """Do nothing."""
         return None
 
@@ -75,18 +84,19 @@ class AssetManager:
             self._images[key] = cached
         return cached
 
-    def animation(self, folder: str) -> tuple[pygame.Surface, ...]:
+    def animation(self, folder: str, *, digits_only: bool = False) -> tuple[pygame.Surface, ...]:
         """Return the PNG frames directly inside ``folder``, in natural order."""
-        cached = self._animations.get(folder)
+        cache_key = f"{folder}|digits" if digits_only else folder
+        cached = self._animations.get(cache_key)
         if cached is None:
             path = self._graphics_file(folder)
             if not path.is_dir():
                 raise AssetError(str(path))
-            frames = import_folder(path)
+            frames = import_folder(path, digits_only=digits_only)
             if not frames:
                 raise AssetError(str(path))
             cached = tuple(frames)
-            self._animations[folder] = cached
+            self._animations[cache_key] = cached
         return cached
 
     def sound(self, key: str) -> pygame.mixer.Sound | _SilentSound:

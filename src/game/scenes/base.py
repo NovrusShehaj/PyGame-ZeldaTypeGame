@@ -6,6 +6,7 @@ from typing import Protocol
 import pygame
 
 from game.assets import AssetManager
+from game.audio import AudioManager
 from game.data import GameData
 from game.input import Input
 
@@ -16,6 +17,8 @@ class SceneHost(Protocol):
     input: Input
     assets: AssetManager
     data: GameData
+    audio: AudioManager
+    scenes: "SceneManager"
 
     def quit(self) -> None:
         """Stop the main loop."""

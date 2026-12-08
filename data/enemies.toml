@@ -1,0 +1,62 @@
+# Spawn ids were counted on map_Entities.csv: 390 x17, 391 x4, 392 x2, 393 x12.
+# Notice radii sit inside the gap between the player spawn and the nearest monster
+# (362 px), so the game does not open in combat.
+# resistance is knockback speed in pixels per second.
+iframe_ms = 300
+knockback_ms = 200
+
+[bamboo]
+id = 390
+health = 40
+exp = 20
+damage = 8
+attack_type = "leaf_attack"
+attack_sound = "slash"
+speed_px_s = 90
+resistance = 240
+attack_radius = 52
+notice_radius = 260
+attack_cooldown_ms = 900
+death_effect = "bamboo"
+
+[spirit]
+id = 391
+health = 36
+exp = 35
+damage = 12
+attack_type = "thunder"
+attack_sound = "fireball"
+speed_px_s = 210
+resistance = 280
+attack_radius = 64
+notice_radius = 460
+attack_cooldown_ms = 520
+death_effect = "nova"
+
+[raccoon]
+id = 392
+health = 220
+exp = 120
+damage = 28
+attack_type = "claw"
+attack_sound = "claw"
+speed_px_s = 70
+resistance = 90
+attack_radius = 120
+notice_radius = 340
+attack_cooldown_ms = 1100
+death_effect = "raccoon"
+
+[squid]
+id = 393
+health = 80
+exp = 45
+damage = 16
+attack_type = "slash"
+attack_sound = "slash"
+speed_px_s = 140
+resistance = 160
+attack_radius = 78
+notice_radius = 300
+attack_cooldown_ms = 700
+death_effect = "smoke"

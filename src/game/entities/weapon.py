@@ -32,3 +32,5 @@ class Weapon(pygame.sprite.Sprite):
             self.rect = self.image.get_rect(midtop=player_rect.midbottom + pygame.Vector2(-10, 0))
         else:
             self.rect = self.image.get_rect(midbottom=player_rect.midtop + pygame.Vector2(-10, 0))
+        self.hitbox = self.rect.copy()
+        self.hit_ids: set[int] = set()

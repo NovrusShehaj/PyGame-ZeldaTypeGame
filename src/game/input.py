@@ -15,6 +15,7 @@ _BUTTON_MAGIC = 2
 _BUTTON_NEXT_WEAPON = 4
 _BUTTON_NEXT_MAGIC = 5
 _BUTTON_PAUSE = 7
+_BUTTON_UPGRADE = 3
 
 
 class Action(enum.Enum):
@@ -33,6 +34,7 @@ class Action(enum.Enum):
     CONFIRM = "confirm"
     BACK = "back"
     DEBUG = "debug"
+    UPGRADE = "upgrade"
 
 
 def parse_key(name: str) -> int:
@@ -181,6 +183,7 @@ class Input:
             _BUTTON_NEXT_WEAPON: Action.NEXT_WEAPON,
             _BUTTON_NEXT_MAGIC: Action.NEXT_MAGIC,
             _BUTTON_PAUSE: Action.PAUSE,
+            _BUTTON_UPGRADE: Action.UPGRADE,
         }
         count = joystick.get_numbuttons()
         for index, action in mapping.items():

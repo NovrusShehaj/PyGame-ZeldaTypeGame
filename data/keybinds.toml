@@ -1,7 +1,7 @@
 # Keyboard bindings. Values are key names (see game.input.parse_key).
-# Escape quits until the pause menu exists; it is also BACK for future menus.
-# Gamepad buttons are fixed in code: left stick and D-pad move, A attacks,
-# X casts magic, LB / RB cycle weapon and magic, Start pauses.
+# Escape quits while exploring. In the upgrade menu it closes the menu.
+# Gamepad: left stick and D-pad move, A attacks or confirms, X casts magic,
+# LB / RB cycle weapon and magic, Y opens upgrades, Start pauses.
 
 [keyboard]
 MOVE_UP = ["up", "w"]
@@ -17,3 +17,4 @@ PAUSE = ["escape"]
 CONFIRM = ["return"]
 BACK = ["escape"]
 DEBUG = ["f3"]
+UPGRADE = ["tab", "m"]

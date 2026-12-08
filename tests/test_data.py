@@ -9,7 +9,15 @@ from game.paths import BASE_DIR
 
 
 def copy_data(tmp_path):
-    for name in ("player.toml", "weapons.toml", "objects.toml", "keybinds.toml"):
+    for name in (
+        "player.toml",
+        "weapons.toml",
+        "objects.toml",
+        "keybinds.toml",
+        "enemies.toml",
+        "magic.toml",
+        "audio.toml",
+    ):
         shutil.copy(DATA_DIR / name, tmp_path / name)
 
 
@@ -20,6 +28,12 @@ def test_real_data_loads_and_preserves_weapon_order():
     assert data.player.anim_fps == 9
     assert data.player.switch_ms == 200
     assert data.player.spawn_id == 394
+    assert data.player.health.base == 100
+    assert data.enemies.by_id[390].name == "bamboo"
+    assert data.enemies.by_id[391].name == "spirit"
+    assert data.enemies.by_id[392].name == "raccoon"
+    assert data.enemies.by_id[393].name == "squid"
+    assert tuple(data.magic) == ("flame", "heal")
     assert list(data.weapons) == ["sword", "lance", "axe", "rapier", "sai"]
     assert data.weapons["lance"].cooldown_ms == 400
     assert data.objects.for_id(2).kind == "trunk"

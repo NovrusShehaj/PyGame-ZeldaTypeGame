@@ -8,12 +8,15 @@ import time
 import pygame
 import pytest
 
-import main
-from paths import BASE_DIR, asset
-from settings import FPS, PLAYER_SPAWN_ID, TILESIZE, weapon_data
-from support import find_spawn, import_csv_layout
+from game.app import App
+from game.config import FPS, TILESIZE
+from game.data import load_game_data
+from game.paths import BASE_DIR, asset
+from game.world.spawns import find_spawn
+from game.world.tilemap import import_csv_layout
 
-WEAPONS = list(weapon_data)
+DATA = load_game_data()
+WEAPONS = list(DATA.weapons)
 FACING_KEYS = {
     "up": pygame.K_UP,
     "down": pygame.K_DOWN,
@@ -21,7 +24,12 @@ FACING_KEYS = {
     "right": pygame.K_RIGHT,
 }
 FRAME_MS = 1000 / FPS
+FRAME_DT = int(FRAME_MS) / 1000
 SWITCH_FRAMES = int(200 / FRAME_MS) + 2
+
+
+def attack_ms(player, weapon: str) -> int:
+    return player.stats.attack_ms + player.weapons[weapon].cooldown_ms
 
 
 def run_frames(game, count: int) -> None:
@@ -52,7 +60,7 @@ def attack(game, fake_keys, facing: str):
 
 
 def assert_lasted(frames: int, duration_ms: int) -> None:
-    """The weapon lives ceil(duration / frame) frames, plus one for get_ticks() truncation."""
+    """The weapon lives about duration/frame frames, plus slack for tick truncation."""
     ticks = math.ceil(duration_ms / FRAME_MS)
     assert ticks <= frames - 1 <= ticks + 1
 
@@ -60,28 +68,28 @@ def assert_lasted(frames: int, duration_ms: int) -> None:
 def test_smoke_scripted_input(game, fake_keys, capsys):
     player = game.level.player
 
-    # walk in all 4 directions
     steps = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
     for facing, key in FACING_KEYS.items():
-        before = pygame.Vector2(player.hitbox.center)
+        before = pygame.Vector2(player.pos)
         fake_keys.press(key)
         run_frames(game, 10)
         fake_keys.release(key)
-        moved = pygame.Vector2(player.hitbox.center) - before
+        moved = pygame.Vector2(player.pos) - before
         assert player.status == facing
-        assert moved.length() >= 10 * player.speed - 1
+        assert moved.length() == pytest.approx(10 * player.speed * FRAME_DT, abs=1)
         assert moved.normalize() == pygame.Vector2(steps[facing])
     run_frames(game, 1)
     assert player.status == "right_idle"
 
-    # attack in each direction with every weapon, cycling weapons in between
     seen_weapons = []
     for _ in WEAPONS:
         seen_weapons.append(player.weapon)
         for facing in FACING_KEYS:
             weapon, frames = attack(game, fake_keys, facing)
-            assert_lasted(frames, player.attack_cooldown + weapon_data[player.weapon]["cooldown"])
-            source = pygame.image.load(asset("graphics", "weapons", player.weapon, f"{facing}.png"))
+            assert_lasted(frames, attack_ms(player, player.weapon))
+            source = pygame.image.load(
+                asset("assets", "graphics", "weapons", player.weapon, f"{facing}.png")
+            )
             assert weapon.image.get_size() == source.get_size()
             assert not weapon.alive()
             assert player.status == facing
@@ -92,17 +100,17 @@ def test_smoke_scripted_input(game, fake_keys, capsys):
     seen_weapons.append(player.weapon)
     assert seen_weapons == WEAPONS + [WEAPONS[0]]
 
-    # magic
     press(game, fake_keys, pygame.K_LCTRL)
     assert player.attacking
     assert capsys.readouterr().out == "magic\n"
-    run_frames(game, math.ceil(player.attack_duration / FRAME_MS) + 2)
+    run_frames(game, math.ceil(player.attack_duration_ms / FRAME_MS) + 2)
     assert not player.attacking
 
 
 def test_player_spawns_at_map_marker(game):
-    layout = import_csv_layout(asset("map", "map_Entities.csv"))
-    assert find_spawn(layout, PLAYER_SPAWN_ID, TILESIZE) == (2112, 1344)
+    layout = import_csv_layout(asset("assets", "maps", "map_Entities.csv"))
+    spawn_id = game.level.player.stats.spawn_id
+    assert find_spawn(layout, spawn_id, TILESIZE) == (2112, 1344)
     assert game.level.player.rect.topleft == (2112, 1344)
     run_frames(game, 5)
     assert game.level.player.rect.topleft == (2112, 1344)
@@ -118,7 +126,7 @@ def test_attack_duration_follows_weapon_cooldown(game, fake_keys):
     assert frames["lance"] > frames["rapier"]
     assert frames["lance"] > frames["sword"] > frames["sai"] > frames["rapier"]
     for weapon, count in frames.items():
-        assert_lasted(count, player.attack_cooldown + weapon_data[weapon]["cooldown"])
+        assert_lasted(count, attack_ms(player, weapon))
 
 
 def test_holding_space_attacks_once(game, fake_keys):
@@ -154,9 +162,9 @@ def test_weapon_switch_has_cooldown(game, fake_keys):
 
 def test_level_updates_before_drawing(game, monkeypatch):
     calls = []
-    group = game.level.visible_sprites
-    monkeypatch.setattr(group, "update", lambda: calls.append("update"))
-    monkeypatch.setattr(group, "custom_draw", lambda player: calls.append("draw"))
+    group = game.level.visible
+    monkeypatch.setattr(group, "update", lambda dt: calls.append("update"))
+    monkeypatch.setattr(group, "custom_draw", lambda player, surface: calls.append("draw"))
     game.step()
     assert calls == ["update", "draw"]
 
@@ -171,6 +179,10 @@ def test_debug_overlay_off_by_default_and_toggles_with_f3(game):
     assert game.level.debug_visible is True
     with_debug = game.screen.subsurface((0, 0, 240, 60)).copy()
     assert pygame.image.tobytes(with_debug, "RGB") != pygame.image.tobytes(clean, "RGB")
+
+    pygame.event.post(pygame.event.Event(pygame.KEYUP, key=pygame.K_F3))
+    game.step()
+    assert game.level.debug_visible is True
 
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F3))
     game.step()
@@ -196,7 +208,7 @@ def test_quit_event_stops_the_game(game):
 
 
 def test_attack_with_real_clock(display, fake_keys):
-    game = main.Game()
+    game = App()
     player = game.level.player
     fake_keys.press(pygame.K_SPACE)
     game.step()
@@ -206,13 +218,16 @@ def test_attack_with_real_clock(display, fake_keys):
     while game.level.current_attack is not None:
         game.step()
     elapsed = time.perf_counter() - started
-    expected_s = (player.attack_cooldown + weapon_data[player.weapon]["cooldown"]) / 1000
+    expected_s = player.attack_duration_ms / 1000
     assert elapsed >= expected_s - 0.1
     assert elapsed < expected_s + 2
 
 
 def run_headless(args, cwd, timeout):
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
+    src = str(BASE_DIR / "src")
+    previous = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = src if not previous else src + os.pathsep + previous
     proc = subprocess.Popen(
         [sys.executable, *args],
         cwd=cwd,
@@ -230,34 +245,24 @@ def run_headless(args, cwd, timeout):
     return proc.returncode, out
 
 
-@pytest.mark.parametrize(
-    "cwd,args",
-    [
-        (BASE_DIR, ["code/main.py"]),
-        (BASE_DIR / "code", ["main.py"]),
-    ],
-)
-def test_main_runs_from_documented_directories(tmp_path, cwd, args):
-    returncode, out = run_headless(args, cwd, timeout=2)
+@pytest.mark.parametrize("cwd", [BASE_DIR, BASE_DIR / "assets"])
+def test_module_runs_from_any_directory(cwd):
+    returncode, out = run_headless(["-m", "game"], cwd, timeout=2)
     assert returncode is None, out.decode(errors="replace")
     assert b"Traceback" not in out
 
 
-def test_main_runs_from_unrelated_directory(tmp_path):
-    script = (
-        f"import sys; sys.path.insert(0, {str(BASE_DIR / 'code')!r}); "
-        "import main; game = main.Game(); "
-        "[game.step() for _ in range(10)]; print('OK')"
-    )
+def test_module_runs_from_unrelated_directory(tmp_path):
+    script = "from game.app import App; app = App(); [app.step() for _ in range(5)]; print('OK')"
     returncode, out = run_headless(["-c", script], tmp_path, timeout=30)
     assert returncode == 0, out.decode(errors="replace")
     assert out.strip().endswith(b"OK")
 
 
-def test_code_has_no_working_directory_relative_asset_paths():
+def test_package_has_no_working_directory_relative_asset_paths():
     offenders = [
         path
-        for path in (BASE_DIR / "code").glob("*.py")
+        for path in (BASE_DIR / "src").rglob("*.py")
         if re.search(r"\.\./", path.read_text(encoding="utf-8"))
     ]
     assert offenders == []

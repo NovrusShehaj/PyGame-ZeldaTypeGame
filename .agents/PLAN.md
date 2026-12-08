@@ -271,53 +271,60 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 **Goal:** a structure that can carry 10× more features. Behaviour must be identical to the end of Phase 0, confirmed by the smoke test and screenshot comparison.
 
-- [ ] **P1-01 Package layout + `pyproject.toml`** (M)
+- [x] **P1-01 Package layout + `pyproject.toml`** (M)
   - `git mv code/ src/game/`; `git mv graphics audio map → assets/…`; `fonts` → `assets/fonts/`. Update `paths.py` (`BASE_DIR` depth changes).
   - `pyproject.toml`: `requires-python = ">=3.11"` (for `tomllib`), dependency `pygame-ce`, `[project.scripts] game = "game.__main__:main"`, and the ruff, mypy and pytest config moved there. Delete the `requirements*.txt` files or keep them generated.
   - *Accept:* `pip install -e .[dev]` then `python -m game` works. History preserved (`git log --follow`).
 
-- [ ] **P1-02 Config & data split** (M)
+- [x] **P1-02 Config & data split** (M)
   - `config.py`: engine constants only (resolution, FPS, TILESIZE, render layers, colours).
   - `data/weapons.toml`, `data/player.toml` (`speed_px_s = 300`, `attack_ms = 400`, `anim_fps = 9`, `switch_ms = 200`), `data/objects.toml` (per-object-ID hitbox rules, replacing D-17).
   - `data.py`: load TOML into frozen dataclasses and validate (unknown keys, missing graphics → clear error at startup).
 
-- [ ] **P1-03 AssetManager** (S) · fixes D-18
+- [x] **P1-03 AssetManager** (S) · fixes D-18
   - `assets.image(key)`, `assets.animation(folder)`, `assets.sound(key)`, `assets.font(name, size)`, all cached.
   - Preload weapon sprites, player animations and object images at level load.
 
-- [ ] **P1-04 Scene manager & app loop** (M)
+- [x] **P1-04 Scene manager & app loop** (M)
   - `Scene` base (`handle_event`, `update(dt)`, `draw(surface)`) and a stack-based `SceneManager` ([Appendix A.4](#a4-scene-stack--main-loop)).
   - Move the current level into `GameplayScene`. `app.py` owns the window, clock and loop. Events go to the top scene.
 
-- [ ] **P1-05 Frame-rate independence** (M) · fixes D-06
+- [x] **P1-05 Frame-rate independence** (M) · fixes D-06
   - `dt = min(clock.tick(FPS) / 1000, 0.05)` passed through every `update`.
   - Entities keep a float `pos: Vector2`. Hitbox and rect are derived from it, so sub-pixel motion isn't truncated.
   - Speeds in px/s (player 300). Animation in frames/s (player 9 = 0.15 × 60).
   - *Accept:* at 30, 60 and 144 FPS caps, the player covers the same distance per second (±2%). Add a test for this.
 
-- [ ] **P1-06 Timers** (S)
+- [x] **P1-06 Timers** (S)
   - `Cooldown(duration_ms, now=pygame.time.get_ticks)` with `start()`, `active`, `ready` ([Appendix A.3](#a3-cooldown-with-injectable-clock)). Replace all hand-rolled tick comparisons.
   - Unit-test it with a fake clock.
 
-- [ ] **P1-07 Entity base class & typed state** (M) · fixes D-20
+- [x] **P1-07 Entity base class & typed state** (M) · fixes D-20
   - `Entity(Sprite)`: `pos`, `direction`, `speed`, `hitbox`, `move(dt)`, `collide(axis)`, `animate(dt)`, `flicker()`.
   - Replace status strings with `Facing` (Enum: UP, DOWN, LEFT, RIGHT) and `Action` (Enum: IDLE, MOVE, ATTACK). The animation key is derived as `f"{facing}_{action}"` to keep the existing folder names.
   - `Player` and (later) `Enemy` subclass `Entity`.
 
-- [ ] **P1-08 Input abstraction** (M) · fixes D-10 properly
+- [x] **P1-08 Input abstraction** (M) · fixes D-10 properly
   - `Action` enum: MOVE_UP/DOWN/LEFT/RIGHT, ATTACK, MAGIC, NEXT_WEAPON, NEXT_MAGIC, INTERACT, PAUSE, CONFIRM, BACK, DEBUG.
   - Bindings come from `data/keybinds.toml` (keyboard), plus gamepad via `pygame.joystick` (left stick / D-pad, A = attack, X = magic, bumpers = cycle, Start = pause).
   - API: `held(action)`, `just_pressed(action)`, `just_released(action)`, `move_vector()`.
 
-- [ ] **P1-09 Tile map module** (M) · fixes D-17
+- [x] **P1-09 Tile map module** (M) · fixes D-17
   - `TileMap` loads all CSV layers, validates that dimensions match (57×50) and exposes `spawns` (from `Entities`), `solid_tiles`, `grass_tiles` and `objects`.
   - Object hitboxes come from `data/objects.toml`, e.g. `[2-7] hitbox = "trunk"`, `default = { inflate_y = -10 }`.
   - Sprite groups: `visible`, `obstacles`, `attackables`, `attacks`, `enemies`.
 
-- [ ] **P1-10 Typing & docs** (S)
+- [x] **P1-10 Typing & docs** (S)
   - Type hints on all public functions. Add `mypy` to CI (start with `--check-untyped-defs`, tighten later). Docstrings on every class.
 
 **Phase 1 exit criteria:** identical gameplay, plus a modular package, data-driven config, dt-based motion, scene stack and action-based input. Tests and CI green.
+
+**Implementation notes:**
+
+- Walking clips live in `up`, `down`, `left` and `right`, so `Action.MOVE` uses the facing name alone. Idle and attack use `{facing}_{action}`.
+- `Esc` is bound to `PAUSE` and still quits. The pause menu arrives in `P4-02`.
+- Input is sampled after the event pump, because that is when `get_pressed()` updates.
+- The distance test feeds a one-second sequence of whole-millisecond ticks that sums to 1000 ms. A constant `int(1000/fps)` would undershoot a real capped clock.
 
 ---
 

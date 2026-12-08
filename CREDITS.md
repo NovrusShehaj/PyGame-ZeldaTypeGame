@@ -17,12 +17,12 @@ Asset provenance and licensing audit (task `P0-08`, audited 2026-12-07).
 
 | Status | Assets |
 |---|---|
-| OK (CC0 1.0) | All art in `graphics/` (except the font), all audio in `audio/`, `graphics/ui/icon.png` |
-| FLAGGED — do not ship | `graphics/font/joystix.ttf` (font may not be bundled in a game), `Zelda.jpg` (unknown license) |
+| OK (CC0 1.0) | All art in `assets/graphics/` (except the font), all audio in `assets/audio/`, `assets/graphics/ui/icon.png` |
+| FLAGGED — do not ship | `assets/fonts/joystix.ttf` (font may not be bundled in a game), `Zelda.jpg` (unknown license) |
 
 ## Art and audio
 
-With the exception of the font and `Zelda.jpg`, every asset in `graphics/` and `audio/` comes from the
+With the exception of the font and `Zelda.jpg`, every asset in `assets/graphics/` and `assets/audio/` comes from the
 asset bundle of Clear Code's *"Creating a Zelda style game in Python"* Pygame tutorial. The tutorial's
 repository states: *"The art assets and the soundtrack have been done by Pixel-boy and AAA and can be
 found here: <https://pixel-boy.itch.io/ninja-adventure-asset-pack>. They are also published under a CC0
@@ -32,17 +32,17 @@ own games, even commercial ones. Attribution is not required but appreciated."*
 
 | Folder / file | Contents | Author | License | Status | Used by the game |
 |---|---|---|---|---|---|
-| `graphics/player/` | 12 animation sets (walk, idle, attack × 4 directions) | Pixel-boy and AAA — [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) | CC0 1.0 Universal | OK | Yes |
-| `graphics/weapons/` | sword, lance, axe, rapier, sai (4 directions + icon) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes (directional sprites) |
-| `graphics/objects/` | 21 world objects (`0.png`, `01.png` … `20.png`) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
-| `graphics/grass/` | 3 grass variants | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
-| `graphics/tilemap/ground.png` | Pre-rendered 3648 × 3200 world background | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
-| `graphics/tilemap/Floor.png`, `details.png` | Tilesets used to build `ground.png` | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No |
-| `graphics/monsters/` | bamboo, raccoon, spirit, squid (idle, move, attack) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-03`) |
-| `graphics/particles/` | About 20 effect animations | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-05` – `P2-07`) |
-| `graphics/ui/icon.png` | 32 × 32 window icon | Derived from `graphics/player/down_idle/idle_down.png` for this project | CC0 1.0 Universal | OK | Yes |
-| `audio/main.ogg` | Music track | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-08`) |
-| `audio/sword.wav`, `hit.wav`, `death.wav`, `heal.wav`, `Fire.wav`, `attack/claw.wav`, `attack/fireball.wav`, `attack/slash.wav` | 8 sound effects | Ninja Adventure Asset Pack (as attributed by the tutorial repository) | CC0 1.0 Universal | OK — see note 1 | No (planned `P2-08`) |
+| `assets/graphics/player/` | 12 animation sets (walk, idle, attack × 4 directions) | Pixel-boy and AAA — [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) | CC0 1.0 Universal | OK | Yes |
+| `assets/graphics/weapons/` | sword, lance, axe, rapier, sai (4 directions + icon) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes (directional sprites) |
+| `assets/graphics/objects/` | 21 world objects (`0.png`, `01.png` … `20.png`) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
+| `assets/graphics/grass/` | 3 grass variants | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
+| `assets/graphics/tilemap/ground.png` | Pre-rendered 3648 × 3200 world background | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | Yes |
+| `assets/graphics/tilemap/Floor.png`, `details.png` | Tilesets used to build `ground.png` | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No |
+| `assets/graphics/monsters/` | bamboo, raccoon, spirit, squid (idle, move, attack) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-03`) |
+| `assets/graphics/particles/` | About 20 effect animations | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-05` – `P2-07`) |
+| `assets/graphics/ui/icon.png` | 32 × 32 window icon | Derived from `assets/graphics/player/down_idle/idle_down.png` for this project | CC0 1.0 Universal | OK | Yes |
+| `assets/audio/main.ogg` | Music track | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-08`) |
+| `assets/audio/sword.wav`, `hit.wav`, `death.wav`, `heal.wav`, `Fire.wav`, `attack/claw.wav`, `attack/fireball.wav`, `attack/slash.wav` | 8 sound effects | Ninja Adventure Asset Pack (as attributed by the tutorial repository) | CC0 1.0 Universal | OK — see note 1 | No (planned `P2-08`) |
 
 Confidence for the art: **Verified** for the pack license, **Attributed** for the link between the pack
 and these specific files (they were obtained through the tutorial bundle, not downloaded from itch.io
@@ -59,7 +59,7 @@ directly). Both source statements were re-read on 2026-12-08 and match the quote
 
 | File | Font | Author | License | Status | Used by the game |
 |---|---|---|---|---|---|
-| `graphics/font/joystix.ttf` | Joystix Monospace 5.000 | Ray Larabie — [Typodermic Fonts](https://typodermicfonts.com/) | [Typodermic Desktop EULA](https://typodermicfonts.com/license/) | **FLAGGED — do not ship** | No (planned `P2-02`) |
+| `assets/fonts/joystix.ttf` | Joystix Monospace 5.000 | Ray Larabie — [Typodermic Fonts](https://typodermicfonts.com/) | [Typodermic Desktop EULA](https://typodermicfonts.com/license/) | **FLAGGED — do not ship** | No (planned `P2-02`) |
 
 Confidence: **Verified**.
 
@@ -75,7 +75,7 @@ suitable candidates.
 
 | File | Contents | Author | License | Status | Used by the game |
 |---|---|---|---|---|---|
-| `map/*.csv` | 6 Tiled map layers (57 × 50 tiles) | Project author, built in [Tiled](https://www.mapeditor.org/) while following Clear Code's tutorial | MIT (this project); CC0 1.0 Universal if derived from the tutorial's own map files | OK | Yes (3 of 6 layers) |
+| `assets/maps/*.csv` | 6 Tiled map layers (57 × 50 tiles) | Project author, built in [Tiled](https://www.mapeditor.org/) while following Clear Code's tutorial | MIT (this project); CC0 1.0 Universal if derived from the tutorial's own map files | OK | Yes (spawn plus collision/visual layers; Floor and Details are validated only) |
 | `Zelda.jpg` | 518 × 612 stock photo of a letter "Z" (per its embedded description) | Unknown | Unknown | **FLAGGED — do not ship** | No (removed from use in `P0-03`) |
 
 `Zelda.jpg` was the window icon until `P0-03`. Its source and license could not be traced, and the

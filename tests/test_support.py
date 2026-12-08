@@ -2,9 +2,11 @@ from pathlib import Path
 
 import pygame
 
-from paths import BASE_DIR, asset
-from settings import TILESIZE, weapon_data
-from support import find_spawn, import_folder
+from game.assets import import_folder
+from game.config import TILESIZE
+from game.data import load_game_data
+from game.paths import BASE_DIR, asset
+from game.world.spawns import find_spawn
 
 
 def write_png(folder: Path, name: str, width: int, height: int) -> None:
@@ -38,12 +40,12 @@ def test_import_folder_natural_sort_png_only_non_recursive(tmp_path, display):
 
 
 def test_import_folder_matches_baseline_order_for_objects(display):
-    surfaces = import_folder(asset("graphics", "objects"))
+    surfaces = import_folder(asset("assets", "graphics", "objects"))
     names = ["0.png"] + [f"{index:02d}.png" for index in range(1, 21)]
 
     assert len(surfaces) == len(names) == 21
     for surface, name in zip(surfaces, names, strict=True):
-        reference = pygame.image.load(asset("graphics", "objects", name)).convert_alpha()
+        reference = pygame.image.load(asset("assets", "graphics", "objects", name)).convert_alpha()
         assert pygame.image.tobytes(surface, "RGBA") == pygame.image.tobytes(reference, "RGBA")
 
 
@@ -58,6 +60,11 @@ def test_find_spawn_falls_back_to_map_centre():
 
 
 def test_every_weapon_graphic_exists():
-    for data in weapon_data.values():
-        assert Path(data["graphic"]).is_file()
-        assert Path(data["graphic"]).is_relative_to(BASE_DIR)
+    data = load_game_data()
+    for stats in data.weapons.values():
+        path = Path(asset("assets", "graphics", *Path(stats.graphic).parts))
+        assert path.is_file()
+        assert path.is_relative_to(BASE_DIR)
+        for direction in ("up", "down", "left", "right"):
+            sprite = Path(asset("assets", "graphics", *Path(stats.sprite_key(direction)).parts))
+            assert sprite.is_file()

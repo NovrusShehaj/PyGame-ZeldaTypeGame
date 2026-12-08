@@ -9,6 +9,16 @@ import random
 import sys
 from pathlib import Path
 
+# The dummy drivers have to be selected before pygame is imported, and `src` has to be
+# on the path when this tool is run without an editable install.
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import pygame  # noqa: E402
+
+from game.app import App  # noqa: E402
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -20,26 +30,15 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-
-    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-
-    code_dir = Path(__file__).resolve().parents[1] / "code"
-    sys.path.insert(0, str(code_dir))
-
-    import pygame
-
-    import main
-
     random.seed(args.seed)
-    game = main.Game()
+    app = App()
     for _ in range(args.frames):
-        game.handle_events()
-        game.update()
+        app.handle_events()
+        app.update()
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    pygame.image.save(game.screen, out)
+    pygame.image.save(app.screen, out)
     print(f"Saved frame {args.frames} (seed {args.seed}) to {out}")
     pygame.quit()
 

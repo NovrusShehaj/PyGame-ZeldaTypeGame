@@ -1,0 +1,19 @@
+# Keyboard bindings. Values are key names (see game.input.parse_key).
+# Escape quits until the pause menu exists; it is also BACK for future menus.
+# Gamepad buttons are fixed in code: left stick and D-pad move, A attacks,
+# X casts magic, LB / RB cycle weapon and magic, Start pauses.
+
+[keyboard]
+MOVE_UP = ["up", "w"]
+MOVE_DOWN = ["down", "s"]
+MOVE_LEFT = ["left", "a"]
+MOVE_RIGHT = ["right", "d"]
+ATTACK = ["space"]
+MAGIC = ["left ctrl"]
+NEXT_WEAPON = ["q"]
+NEXT_MAGIC = ["e"]
+INTERACT = ["f"]
+PAUSE = ["escape"]
+CONFIRM = ["return"]
+BACK = ["escape"]
+DEBUG = ["f3"]

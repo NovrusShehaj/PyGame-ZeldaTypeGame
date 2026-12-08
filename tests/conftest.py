@@ -6,8 +6,8 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 import pytest
 
-import main
-from settings import FPS, HEIGHT, WIDTH
+from game.app import App
+from game.config import FPS, HEIGHT, WIDTH
 
 
 class FakeKeys:
@@ -65,6 +65,6 @@ def fake_clock(monkeypatch):
 
 @pytest.fixture
 def game(display, fake_keys, fake_clock):
-    game = main.Game()
-    game.clock = fake_clock
-    return game
+    app = App()
+    app.clock = fake_clock
+    return app

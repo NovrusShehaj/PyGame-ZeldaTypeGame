@@ -1,0 +1,11 @@
+# Player tuning. Speeds are pixels per second; animation is frames per second.
+speed_px_s = 300
+attack_ms = 400
+anim_fps = 9
+switch_ms = 200
+
+# Tiled entity id used as the player spawn marker in the Entities layer.
+spawn_id = 394
+
+# Shrink the sprite rect vertically to get the collision box (pixels).
+hitbox_inflate_y = -26

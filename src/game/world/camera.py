@@ -54,10 +54,8 @@ class YSortCameraGroup(pygame.sprite.Group):
         assert player_rect is not None
         screen_w, screen_h = view
         map_w, map_h = self.ground.get_size()
-        target_x = player_rect.centerx - screen_w // 2
-        target_y = player_rect.centery - screen_h // 2
-        target_x = max(0, min(target_x, max(0, map_w - screen_w)))
-        target_y = max(0, min(target_y, max(0, map_h - screen_h)))
+        target_x = clamp_axis(player_rect.centerx - screen_w // 2, map_w, screen_w)
+        target_y = clamp_axis(player_rect.centery - screen_h // 2, map_h, screen_h)
         if not self._has_target:
             self.base.update(target_x, target_y)
             self._has_target = True
@@ -130,3 +128,14 @@ def _center_y(sprite: pygame.sprite.Sprite) -> int:
     if rect is None:
         return 0
     return int(rect.centery)
+
+
+def clamp_axis(target: float, map_size: int, view_size: int) -> float:
+    """Keep the view inside the map on one axis, or centre a map smaller than the view.
+
+    Small interiors such as the Keeper's Grove used to sit in the top-left corner
+    with black space to the right and below; now they sit in the middle (P6-06).
+    """
+    if map_size <= view_size:
+        return -((view_size - map_size) // 2)
+    return max(0, min(target, map_size - view_size))

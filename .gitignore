@@ -6,6 +6,8 @@ build/
 dist/
 *.egg-info/
 *.spec
+# The PyInstaller recipe is source, not build output (P6-02).
+!packaging/hollow-shrine.spec
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
@@ -13,7 +15,8 @@ dist/
 coverage.json
 coverage.xml
 htmlcov/
-screenshots/
+# Scratch output of tools/screenshot.py (root only; docs/media/screenshots is committed).
+/screenshots/
 .DS_Store
 
 # Perch local workspace config

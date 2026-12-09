@@ -60,9 +60,12 @@ class Hud:
             self.assets.image(spell.icon),
             player.switch_highlight == "magic" and player.switch_cooldown.active,
         )
-        label = self.font.render(f"EXP {player.exp}", True, theme.EXP)
-        label_x = surface.get_width() - label.get_width() - theme.MARGIN
-        surface.blit(label, (label_x, surface.get_height() - 36))
+        self._text(
+            surface,
+            f"EXP {player.exp}",
+            theme.EXP,
+            topright=(surface.get_width() - theme.MARGIN, surface.get_height() - 36),
+        )
         self._boss_bar(surface, player, bosses)
 
     def _boss_bar(self, surface: pygame.Surface, player: Player, bosses: Sequence[Enemy]) -> None:
@@ -77,11 +80,17 @@ class Hud:
                 + (enemy.hitbox.centery - player.hitbox.centery) ** 2
             ),
         )
-        width = surface.get_width() - 2 * theme.MARGIN
-        rect = pygame.Rect(theme.MARGIN, theme.MARGIN, width, theme.BAR_HEIGHT)
+        # Bottom centre, between the equipment boxes and the EXP counter, so the
+        # name has room above the bar and never overlaps the HP and EN meters.
+        rect = pygame.Rect(0, 0, surface.get_width() // 2, theme.BAR_HEIGHT)
+        rect.midbottom = (surface.get_width() // 2, surface.get_height() - theme.MARGIN - 8)
         self._bar(surface, rect, boss.health / boss.stats.health, theme.HEALTH, "")
-        name = self.font.render(boss.stats.title or boss.name, True, theme.TEXT)
-        surface.blit(name, name.get_rect(midbottom=(rect.centerx, rect.top - 4)))
+        self._text(
+            surface,
+            boss.stats.title or boss.name,
+            theme.TEXT,
+            midbottom=(rect.centerx, rect.top - 4),
+        )
 
     def _bar(
         self,
@@ -107,8 +116,16 @@ class Hud:
                 )
         pygame.draw.rect(surface, theme.BAR_BORDER, rect, 2)
         if label:
-            text = self.font.render(label, True, theme.TEXT)
-            surface.blit(text, text.get_rect(midleft=(rect.right + 8, rect.centery)))
+            self._text(surface, label, theme.TEXT, midleft=(rect.right + 8, rect.centery))
+
+    def _text(
+        self, surface: pygame.Surface, text: str, color: tuple[int, int, int], **anchor: object
+    ) -> None:
+        """Draw HUD text with a 2 px dark shadow, readable on light and dark ground."""
+        rendered = self.font.render(text, True, color)
+        rect = rendered.get_rect(**anchor)
+        surface.blit(self.font.render(text, True, theme.TEXT_SHADOW), rect.move(2, 2))
+        surface.blit(rendered, rect)
 
     def _box(
         self,

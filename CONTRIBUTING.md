@@ -50,6 +50,9 @@ Useful extras:
 | `python tools/visual.py` | Compare the title, gameplay and pause frames against the goldens. Add `--update` after an intentional visual change, and commit the PNGs. |
 | `python tools/profile.py --check` | Frame time in the all-monsters-awake scene. Budget is 8 ms; CI treats a miss as a warning. |
 | `python tools/screenshot.py --frames 5 --out screenshots/shot.png` | Render one frame to a PNG for a before/after comparison. |
+| `python tools/screenshot.py --media docs/media` | Regenerate the store and README media (needs ffmpeg). Commit the result after a visual change. |
+| `python tools/package.py all` | Build, smoke-test and zip the packaged game for your OS (`pip install -e ".[release]"`). |
+| `python tools/release.py check vX.Y.Z` | What the release workflow runs before it publishes a tag. |
 
 ## Layout
 
@@ -68,8 +71,9 @@ src/game/            the package
   present.py         integer scaling of the 1280x720 frame
 assets/              graphics, audio, maps (lowercase filenames only)
 data/                tuning as TOML: player, weapons, enemies, magic, audio, keybinds
-docs/                design notes, balance measurements, ADRs
-tools/               screenshot, ground builder, profiler, visual goldens
+docs/                design notes, balance, ADRs, release runbook, support guides, store copy
+packaging/           PyInstaller spec, launcher, icons, player README, third-party notices
+tools/               package, release, screenshot/media, visual goldens, profiler, labels
 tests/               pytest suite and golden images
 ```
 
@@ -113,10 +117,29 @@ logic goes in a unit test; a new screen or flow gets a scripted test through
 - Keep the history readable. Squash fixups locally; do not rewrite published
   commits.
 
+## Versions, changelog and releases
+
+The version lives only in `src/game/__init__.py`. A change a player would notice gets a
+line under `## [Unreleased]` in `CHANGELOG.md`, in player terms. Releases, signing and
+hotfixes follow [docs/release.md](docs/release.md); do not push `v*` tags from a feature
+branch, because a tag publishes a release.
+
+A change to packaging (the spec, `tools/package.py`, `selftest.py`, `web.py`, or the
+release workflow) runs the `Release` workflow's build jobs on your pull request, so all
+three desktop builds and the web build are built and smoke-tested before review.
+
+## Triage and labels
+
+Labels are defined in `.github/labels.yml` and synced by a workflow; edit that file
+rather than the GitHub UI. [docs/support/triage.md](docs/support/triage.md) explains the
+type, status, priority, platform and area labels and how `priority: P0` bugs become
+hotfixes.
+
 ## Reporting a bug
 
-Use the bug report template. A crash writes `crash-<timestamp>.log` beside the
-game log:
+Use the bug report template. The player guide is
+[docs/support/crash-reports.md](docs/support/crash-reports.md). A crash writes
+`crash-<timestamp>.log` beside the game log:
 
 - Linux: `~/.local/state/hollow-shrine/log/`
 - macOS: `~/Library/Logs/hollow-shrine/`

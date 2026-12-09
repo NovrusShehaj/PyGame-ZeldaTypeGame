@@ -1,0 +1,99 @@
+# Issue and pull request labels (P6-08). The "Labels" workflow syncs this file to
+# GitHub whenever it changes on main; it creates and updates labels but never
+# deletes one, so labels added by hand survive. Triage guide: docs/support/triage.md
+
+# Type: what kind of report it is.
+- name: bug
+  color: "d73a4a"
+  description: Something in the game is broken or behaves unexpectedly
+- name: crash
+  color: "b60205"
+  description: The game closed with a crash report
+- name: regression
+  color: "e11d21"
+  description: Worked in an earlier release and broke in a later one
+- name: enhancement
+  color: "a2eeef"
+  description: New feature or a change in direction
+- name: documentation
+  color: "0075ca"
+  description: README, guides, credits or other docs
+- name: question
+  color: "d876e3"
+  description: Needs an answer rather than a code change
+
+# Status: where it is in triage.
+- name: needs-triage
+  color: "fbca04"
+  description: New report, not yet reviewed
+- name: needs-repro
+  color: "f9d0c4"
+  description: Cannot be reproduced yet; needs steps, a crash log or a save
+- name: confirmed
+  color: "0e8a16"
+  description: Reproduced and accepted
+- name: blocked
+  color: "5319e7"
+  description: Waiting on something outside this issue
+
+# Priority: how soon it ships. P0 means a hotfix release.
+- name: "priority: P0"
+  color: "b60205"
+  description: Crash, lost save or unplayable; goes into a hotfix release
+- name: "priority: P1"
+  color: "d93f0b"
+  description: Serious problem with a workaround; next patch release
+- name: "priority: P2"
+  color: "fbca04"
+  description: Annoying but minor; next minor release
+- name: "priority: P3"
+  color: "c2e0c6"
+  description: Nice to have; no timeline
+
+# Platform: where it happens.
+- name: "platform: windows"
+  color: "1d76db"
+  description: Only on Windows
+- name: "platform: macos"
+  color: "1d76db"
+  description: Only on macOS
+- name: "platform: linux"
+  color: "1d76db"
+  description: Only on Linux
+- name: "platform: web"
+  color: "1d76db"
+  description: Only in the browser build
+
+# Area: which part of the game.
+- name: "area: gameplay"
+  color: "bfdadc"
+  description: Combat, enemies, magic, upgrades, quest
+- name: "area: ui"
+  color: "bfdadc"
+  description: HUD, menus, settings, text
+- name: "area: save"
+  color: "bfdadc"
+  description: Saves, settings files, Continue
+- name: "area: audio"
+  color: "bfdadc"
+  description: Music and sound effects
+- name: "area: packaging"
+  color: "bfdadc"
+  description: Builds, installers, releases, signing
+
+# Resolution and community.
+- name: duplicate
+  color: "cfd3d7"
+  description: This issue or pull request already exists
+- name: invalid
+  color: "e4e669"
+  description: This doesn't seem right
+- name: wontfix
+  color: "ffffff"
+  description: This will not be worked on
+- name: good first issue
+  color: "7057ff"
+  description: Good for newcomers
+- name: help wanted
+  color: "008672"
+  description: Extra attention is needed

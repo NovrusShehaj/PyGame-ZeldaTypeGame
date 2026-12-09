@@ -1,0 +1,23 @@
+# Keep the repository's labels in step with .github/labels.yml (P6-08).
+name: Labels
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/labels.yml"
+      - "tools/sync_labels.py"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sync labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/sync_labels.py --repo "$GITHUB_REPOSITORY"

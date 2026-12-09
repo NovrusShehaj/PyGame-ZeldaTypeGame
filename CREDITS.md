@@ -26,6 +26,18 @@ Creating a Zelda style game in Python
 by Clear Code
 CC0 1.0
 
+Licenses
+Code: MIT License
+Art, music, sound effects and font: CC0 1.0
+pygame-ce: LGPL 2.1, SDL: zlib License
+Full texts ship with the game: LICENSE.txt,
+CREDITS.md and THIRD-PARTY-NOTICES.txt
+
+Trademarks
+"Zelda" is a trademark of Nintendo.
+The Hollow Shrine is an independent game,
+not affiliated with or endorsed by Nintendo.
+
 Thank you for playing.
 <!-- /credits:roll -->
 
@@ -89,8 +101,14 @@ The tutorial repository attributes its "art assets and soundtrack" to the Ninja 
 pack, and the pack advertises "100+ Sound effects". The pack's public GitHub mirror
 (`pixel-boy/NinjaAdventure`) contains no `.wav` files, so the eight effects could not be
 matched by hash against the original. They are treated as CC0 on the strength of the
-tutorial's attribution. Before the first public release, either confirm them against the
-itch.io download or replace them (tracked in `P6-05`).
+tutorial's attribution.
+
+`P6-05` (2026-12-09) added `tools/verify_sfx.py`, which compares the eight files with an
+extracted copy of the pack by exact bytes and by decoded audio. Running it needs the
+pack itself, which is a free "name your own price" download from the itch.io page and
+was not fetched automatically. **Release gate:** before the first public release, run
+`python tools/verify_sfx.py <extracted pack folder>` and record the result here, or
+replace any effect it cannot match (see `docs/release.md`).
 
 ### Font
 
@@ -120,14 +138,41 @@ was removed from the repository in `P3-01`.
 ### Trademarks
 
 "Zelda" is a trademark of Nintendo. This is an unaffiliated, original game. The word
-appears only in this file and in the design documents, as the name of the tutorial the
-project started from and as a genre descriptor.
+appears only in this file, in the design documents and in the credits roll, as the name
+of the tutorial the project started from and as a genre descriptor. Because the roll is
+shown in game, it carries the trademark notice too (`P6-05`). The store description in
+`docs/store/` does not use the word at all.
+
+### Packaged builds
+
+Task `P6-05`. A packaged build (`tools/package.py`) contains the Python runtime,
+pygame-ce, platformdirs and the native libraries the pygame-ce wheel bundles (SDL2 and
+its image, mixer and ttf libraries, FreeType, HarfBuzz, libpng, libjpeg-turbo, libtiff,
+libwebp, Ogg/Vorbis, Opus, FLAC, WavPack, mpg123, libsndfile, FluidSynth and others).
+Every one of them is listed with its license and copyright in
+[`packaging/THIRD-PARTY-NOTICES.txt`](packaging/THIRD-PARTY-NOTICES.txt), which each build
+ships next to the executable with the bundled Python's PSF license appended. The build
+leaves out the stdlib modules that would bring in OpenSSL, bzip2, xz, zstd and mpdecimal,
+because the game never uses them.
+
+The LGPL components are shipped as separate, replaceable shared libraries (one-folder
+build), and the notices point to their source. Whether that is enough for your
+distribution channel is a decision for the publisher; see the legal checklist in
+[`docs/release.md`](docs/release.md).
 
 ### Tools
 
 - [pygame-ce](https://pyga.me/), LGPL-2.1, the engine.
 - [platformdirs](https://github.com/platformdirs/platformdirs), MIT, locates the save
   and settings directories.
+- [PyInstaller](https://pyinstaller.org/), GPL-2.0-or-later with the bootloader
+  exception, builds the desktop releases. The exception lets the game keep its own
+  license.
+- [pygbag](https://github.com/pygame-web/pygbag), MIT, builds the browser version.
+- [Pillow](https://python-pillow.org/), MIT-CMU, writes the `.ico` and `.icns` icons and
+  the store GIF (development only, not shipped).
+- [FFmpeg](https://ffmpeg.org/), converts sound effects to OGG for the browser build and
+  encodes the trailer (development only, not shipped).
 - [Tiled](https://www.mapeditor.org/), GPL-2.0-or-later, the map editor (not distributed).
 - [Clear Code](https://github.com/clear-code-projects), the tutorial and
   [its files](https://github.com/clear-code-projects/Zelda), CC0 1.0 Universal.

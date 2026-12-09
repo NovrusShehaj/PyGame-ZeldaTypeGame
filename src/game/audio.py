@@ -70,13 +70,15 @@ class AudioManager:
     def variants(self, name: str) -> tuple[str, ...]:
         """Relative paths that count as variants of ``name``.
 
-        A file ``sword_2.wav`` next to ``sword.wav`` is a second sword swing.
+        A file ``sword_2.wav`` next to ``sword.wav`` is a second sword swing. The
+        extension follows the configured file, so the browser build's OGG copies
+        (P6-04) find their variants too.
         """
         relative = self.settings.files[name]
         path = Path(asset("assets", "audio", relative))
         matches = sorted(
             file
-            for file in path.parent.glob(f"{path.stem}*.wav")
+            for file in path.parent.glob(f"{path.stem}*{path.suffix}")
             if file.is_file() and (file.stem == path.stem or file.stem.startswith(f"{path.stem}_"))
         )
         if not matches:

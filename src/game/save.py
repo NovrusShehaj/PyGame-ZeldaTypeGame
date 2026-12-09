@@ -49,8 +49,18 @@ class Progress:
     saved_at: float = 0.0
 
 
+DATA_DIR_ENV = "HOLLOW_SHRINE_DATA_DIR"
+
+
 def save_dir(app_name: str = "hollow-shrine") -> Path:
-    """The per-user directory the save and settings files live in."""
+    """The per-user directory the save and settings files live in.
+
+    ``HOLLOW_SHRINE_DATA_DIR`` overrides it, so the packaged self-test (P6-02) and
+    a portable install never touch the player's real save.
+    """
+    override = os.environ.get(DATA_DIR_ENV)
+    if override:
+        return Path(override)
     return Path(user_data_dir(app_name, appauthor=False))
 
 

@@ -11,7 +11,7 @@ import pygame
 import pytest
 
 from game.config import HEIGHT, WIDTH
-from game.scenes.credits import CreditsScene, _credit_lines
+from game.scenes.credits import CreditsScene, credit_roll
 from game.scenes.pause import PauseScene, _find_gameplay
 from game.scenes.settings_menu import SettingsScene
 from game.world.camera import YSortCameraGroup, _center_y
@@ -264,19 +264,28 @@ def test_settings_button_remap_sets_a_button(game):
 # --- Credits ----------------------------------------------------------------
 
 
-def test_credits_read_the_shipped_file():
-    lines = _credit_lines()
-    assert lines, "CREDITS.md should produce at least one line"
-    assert all(len(line) <= 90 for line in lines)
+def test_credits_show_the_roll_licenses_trademark_and_version():
+    """P6-05: the in-game credits are the player-facing roll, never the audit tables."""
+    import game
+
+    texts = [text for text, _ in credit_roll()]
+    assert texts[0] == "The Hollow Shrine"
+    assert "Licenses" in texts and "Trademarks" in texts
+    assert '"Zelda" is a trademark of Nintendo.' in texts
+    assert texts[-2:] == ["Version", game.__version__]
+    assert not any("|" in text or "FLAGGED" in text or "P0-08" in text for text in texts)
+    assert all(len(text) <= 60 for text in texts), "every line must fit on screen"
 
 
-def test_credits_draw_and_scroll(game):
+def test_credits_draw_scroll_and_loop(game):
     scene = CreditsScene(game)
     surface = pygame.Surface((WIDTH, HEIGHT))
     before = scene.scroll
     scene.update(0.5)
     assert scene.scroll > before
     scene.draw(surface)
+    scene.update(1000.0)  # far past the last line
+    assert scene.scroll == 0.0, "the roll starts again after it has scrolled away"
 
 
 # --- Logging ----------------------------------------------------------------

@@ -1,19 +1,26 @@
 # The Hollow Shrine
 
 [![CI](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml)
+[![Release](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/release.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/release.yml)
+
+![The Hollow Shrine](docs/media/hero.png)
 
 A complete, original top-down action-adventure game built with Python and
 [pygame-ce](https://pyga.me/). Explore a forest valley, defeat the two Elders who
 have sealed its shrine, and face what waits inside.
 
-> **Status: beta.** The game plays start to finish: a title screen, a quest, a final
-> encounter and an ending. Progress and settings persist between sessions. See
-> [Roadmap](#roadmap) and the full plan in [`.agents/PLAN.md`](.agents/PLAN.md).
+> **Status: 1.0.0 release candidate.** The game plays start to finish, and the release
+> workflow builds and smoke-tests packaged versions for Windows, macOS, Linux and the
+> browser. The first public tag waits on the release gates in
+> [`docs/release.md`](docs/release.md). See [Roadmap](#roadmap) and the full plan in
+> [`.agents/PLAN.md`](.agents/PLAN.md).
 
 ---
 
 ## Table of Contents
 
+- [Download and Play](#download-and-play)
+- [Screenshots](#screenshots)
 - [Story](#story)
 - [Features](#features)
 - [Requirements](#requirements)
@@ -29,8 +36,52 @@ have sealed its shrine, and face what waits inside.
 - [Known Limitations](#known-limitations)
 - [Roadmap](#roadmap)
 - [Testing and Tools](#testing-and-tools)
+- [Releasing](#releasing)
 - [Contributing](#contributing)
 - [Credits & License](#credits--license)
+
+---
+
+## Download and Play
+
+Packaged builds need no Python. Each release on the
+[Releases page](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/releases) has:
+
+| File | Platform | How to run |
+|---|---|---|
+| `hollow-shrine-<version>-windows-x64.zip` | Windows 10 and 11 | Unzip, run `hollow-shrine\hollow-shrine.exe` |
+| `hollow-shrine-<version>-macos-arm64.zip` | macOS on Apple silicon | Unzip, open `The Hollow Shrine.app` |
+| `hollow-shrine-<version>-linux-x64.zip` | Linux with glibc 2.36+ | Unzip, run `./hollow-shrine` (and `./install-desktop-entry.sh` for a menu entry) |
+| `hollow-shrine-<version>-web.zip` | Any desktop browser | Upload to a static host or itch.io; open `index.html` from a web server |
+| `SHA256SUMS.txt` | | Checksums of every zip |
+
+Until the builds are code-signed (`P6-07`), Windows SmartScreen asks you to choose
+*More info → Run anyway*, and macOS asks you to choose *Open Anyway* in *System
+Settings → Privacy & Security*. The `README.txt` inside each download explains this,
+along with the controls and where saves and logs live.
+
+To check an install without opening a window:
+
+```bash
+hollow-shrine --smoke-test   # plays a short scripted session headlessly; exit code 0 = OK
+hollow-shrine --version
+```
+
+---
+
+## Screenshots
+
+![Gameplay: exploring, fighting and casting](docs/media/gameplay.gif)
+
+| | | |
+|---|---|---|
+| ![Title screen](docs/media/screenshots/01-title.png) | ![Exploring the Verdant Reach](docs/media/screenshots/02-explore.png) | ![Combat](docs/media/screenshots/03-combat.png) |
+| ![Flame magic](docs/media/screenshots/04-magic.png) | ![Upgrade menu](docs/media/screenshots/05-upgrade.png) | ![The Keeper](docs/media/screenshots/06-keeper.png) |
+| ![The Hollow Shrine](docs/media/screenshots/07-shrine.png) | | |
+
+A 20-second trailer is in [`docs/media/trailer.mp4`](docs/media/trailer.mp4). Every
+image and video here is rendered from the real game by
+`python tools/screenshot.py --media docs/media`.
 
 ---
 
@@ -49,7 +100,7 @@ to the west, will tell you more. The full premise is in [`docs/design.md`](docs/
 |---|---|
 | **A complete quest** | Defeat the two Elders, open the shrine, beat the Warden, see the ending. |
 | **Three areas** | The Verdant Reach (overworld), the Keeper's Grove and the Hollow Shrine, joined by transitions with a fade. |
-| **Combat** | Five weapons, two spells, four monster types and three unique bosses with a boss bar. |
+| **Combat** | Five weapons, two spells, three monster types and three unique bosses (two Elders and the Warden) with a boss bar. |
 | **Progression** | Monsters grant EXP. Spend it on five stats in the upgrade menu. |
 | **Pickups** | Monsters drop health and energy orbs, with drop tables per monster. |
 | **Dialogue** | Talk to the Keeper with `F`. What they say changes as the quest advances. |
@@ -60,6 +111,8 @@ to the west, will tell you more. The full premise is in [`docs/design.md`](docs/
 ---
 
 ## Requirements
+
+To play, download a packaged build ([above](#download-and-play)). To run from source:
 
 - **Python 3.11 or newer** (tested on 3.12, 3.13 and 3.14)
 - **pygame-ce 2.5 or newer**. Upstream `pygame` has no prebuilt wheel for Python 3.14,
@@ -79,7 +132,7 @@ python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 3. Install the game and the development tools
-pip install -e ".[dev]"
+pip install -e ".[dev]"          # add ,release for desktop builds, ,web for the browser build
 
 # 4. Optional: run the lint checks on every commit
 pre-commit install
@@ -98,9 +151,15 @@ python -m game        # after installation
 game                  # the console script
 ```
 
-The game draws at 1280 × 720 and scales that picture to the window. `python -m game --debug`
-turns on the F3 overlay, and `--seed 7` makes grass, drops and sound variety reproducible
-for a bug report. Press Quit on the title screen, or close the window, to leave.
+The game draws at 1280 × 720 and scales that picture to the window. Press Quit on the
+title screen, or close the window, to leave.
+
+| Flag | Effect |
+|---|---|
+| `--version` | Print the version and exit. The title screen shows it in the bottom-right corner. |
+| `--debug` | Enable the F3 overlay (FPS, frame time, entity count, hitboxes). |
+| `--seed 7` | Make grass, drops and sound variety reproducible, for a bug report. |
+| `--smoke-test [FRAMES]` | Play a short scripted session headlessly against a throwaway save folder, then exit 0 or 1. |
 
 ---
 
@@ -169,6 +228,8 @@ PyGame-ZeldaTypeGame/
 │   ├── input.py              # Action-based keyboard and gamepad input
 │   ├── timers.py             # Cooldowns with an injectable clock
 │   ├── present.py            # Integer-scaled 1280x720 frame onto the window
+│   ├── selftest.py           # --smoke-test: a headless check of an installed build
+│   ├── web.py                # The browser build's async main loop
 │   ├── scenes/               # title, gameplay, pause, settings, credits, upgrade, ...
 │   ├── entities/             # player, enemy, weapon, tile, pickup, vitals
 │   ├── world/                # area, tilemap, level, camera, obstacle grid, spawns
@@ -180,10 +241,18 @@ PyGame-ZeldaTypeGame/
 │   ├── fonts/                # Wingtip Pixel (CC0)
 │   └── maps/                 # One folder per area: CSV layers, ground image, area.toml
 ├── data/                     # Weapons, magic, enemies, player, keybinds, objects, dialogue
-├── docs/                     # design.md, balance.md, adr/0001-map-format.md
+├── docs/
+│   ├── design.md, balance.md, adr/0001-map-format.md
+│   ├── release.md            # How to cut a release, sign builds and ship a hotfix
+│   ├── support/              # Crash-report guide for players, triage guide for maintainers
+│   ├── store/itch-page.md    # Store page copy and settings
+│   └── media/                # Hero image, screenshots, gameplay GIF, trailer
+├── packaging/                # PyInstaller spec, launcher, icons, player README, notices
 ├── tests/                    # pytest suite and golden screenshots
-├── tools/                    # screenshot, make_icon, build_ground, profile, visual, coverage
+├── tools/                    # package, release, screenshot, visual, profile, verify_sfx, ...
+├── .github/                  # CI, release and label workflows; issue and PR templates; labels
 ├── pyproject.toml            # Package metadata and tool configuration
+├── CHANGELOG.md              # Release history (Keep a Changelog)
 ├── CREDITS.md                # Credits and the asset licensing audit
 └── LICENSE                   # MIT
 ```
@@ -254,8 +323,13 @@ their defaults. Key bindings are written as key names, for example
 **`hollow-shrine.log`** and any `crash-<timestamp>.log` live in the user log
 directory. The runtime log rotates at 1 MB with three backups. An uncaught error
 writes a report with the version, OS and traceback, and the game shows a short
-message naming that file instead of a raw stack dump. In a source checkout (not a
-packaged build) the exception is re-raised instead, so the traceback stays visible.
+message naming that file, which stays up until a key is pressed. In a source checkout
+(not a packaged build) a missing asset is re-raised instead, so the traceback stays
+visible. [`docs/support/crash-reports.md`](docs/support/crash-reports.md) is the guide
+for players attaching a report.
+
+`HOLLOW_SHRINE_DATA_DIR` and `HOLLOW_SHRINE_LOG_DIR` move the save/settings folder and
+the log folder, for a portable install or a test run.
 
 ---
 
@@ -281,29 +355,36 @@ a message naming the file and the key.
 
 1. **The Warden and the Elders reuse existing monster art.** Original boss art is
    still to come.
-2. **Eight sound effects are attributed but not hash-verified.** See note 1 in
-   [CREDITS.md](CREDITS.md).
-3. **No packaged builds yet.** The game runs from source. Desktop builds are planned
-   for the release phase.
+2. **Eight sound effects are attributed but not hash-verified.** `tools/verify_sfx.py`
+   checks them against the downloaded pack; running it is a release gate (note 1 in
+   [CREDITS.md](CREDITS.md)).
+3. **Builds are not code-signed yet**, so Windows and macOS show a one-time warning.
+   The release workflow signs them once certificates are added (`docs/release.md` §6).
+4. **macOS builds target Apple silicon only.** There is no Intel build.
+5. **The browser build does not keep saves** between visits, and needs an internet
+   connection to load its Python runtime.
 
 ---
 
 ## Roadmap
 
-The full, phased plan is in [`.agents/PLAN.md`](.agents/PLAN.md). Phases 0 to 5 are
-complete:
+The full, phased plan is in [`.agents/PLAN.md`](.agents/PLAN.md). All seven phases are
+implemented; what remains before the first public tag is the human part of the release
+gates in [`docs/release.md`](docs/release.md) (clean-machine playthroughs on Windows and
+macOS, the sound-effect check, and optional signing).
 
-1. **Foundation** (done): dependencies, asset paths, linting, CI, headless tests.
-2. **Architecture** (done): package layout, data-driven config, scene stack,
-   frame-rate-independent movement, action-based input.
-3. **Core gameplay** (done): combat, monsters, magic, HUD, audio, upgrades.
-4. **Content and persistence** (done): original identity, quest and ending, saving,
-   settings, multiple areas, pickups, dialogue.
-5. **Polish** (done): title, pause and settings menus, camera clamping, game feel,
-   accessibility.
-6. **Quality** (done): broader tests, asset integrity and visual regression checks,
-   performance work, logging and crash reports.
-7. **Release**: packaged desktop builds, versioning, store pages.
+- **Phase 0, Foundation** (done): dependencies, asset paths, linting, CI, headless tests.
+- **Phase 1, Architecture** (done): package layout, data-driven config, scene stack,
+  frame-rate-independent movement, action-based input.
+- **Phase 2, Core gameplay** (done): combat, monsters, magic, HUD, audio, upgrades.
+- **Phase 3, Content and persistence** (done): original identity, quest and ending,
+  saving, settings, multiple areas, pickups, dialogue.
+- **Phase 4, Polish** (done): title, pause and settings menus, camera clamping, game
+  feel, accessibility.
+- **Phase 5, Quality** (done): broader tests, asset integrity and visual regression
+  checks, performance work, logging and crash reports.
+- **Phase 6, Release** (done): versioning, desktop and browser builds, the release
+  pipeline, legal notices, store media, optional signing, and the support process.
 
 ---
 
@@ -317,6 +398,12 @@ The suite runs headless in CI across Linux, Windows and macOS (Python 3.12–3.1
 | `pytest -q --cov=game --cov-report=term-missing` | Coverage. Non-rendering modules sit near 94%, against a 70% target enforced by `tools/coverage_gate.py`. |
 | `python tools/visual.py` | Compares the title, gameplay and pause frames against the committed goldens. `--update` regenerates them. |
 | `python tools/profile.py --check` | Frame time with all 35 monsters awake. Prints `WARN` if the average exceeds 8 ms without failing the build. |
+| `python tools/package.py all` | Build, smoke-test and zip the desktop version for this OS (`pip install -e ".[release]"`). |
+| `python tools/package.py web` | Build and zip the browser version (`pip install -e ".[web]"` and ffmpeg). |
+| `python tools/release.py check vX.Y.Z` | Refuse a tag that does not match the version and a dated CHANGELOG section. |
+| `python tools/screenshot.py --media docs/media` | Regenerate the hero image, screenshots, GIF and trailer. |
+| `python tools/verify_sfx.py <pack>` | Match the sound effects against the downloaded Ninja Adventure pack. |
+| `python tools/sync_labels.py` | Apply `.github/labels.yml` to the repository's issue labels. |
 
 The regression tests cover four things in particular:
 
@@ -334,6 +421,18 @@ The regression tests cover four things in particular:
   is dropped instead of crashing.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and the review checklist.
+
+---
+
+## Releasing
+
+Versions follow [SemVer](https://semver.org/) and have one source, `game.__version__`.
+[`CHANGELOG.md`](CHANGELOG.md) records each release. Pushing a tag `vX.Y.Z` runs
+`.github/workflows/release.yml`, which builds and smoke-tests every platform, then
+publishes a GitHub Release (and, if configured, pushes to itch.io). The whole procedure,
+including the release gates, code signing and the hotfix process, is in
+[`docs/release.md`](docs/release.md). Store copy lives in
+[`docs/store/itch-page.md`](docs/store/itch-page.md).
 
 ---
 
@@ -361,4 +460,6 @@ appears only as the name of the tutorial the project started from.
 
 **License:** the code is released under the [MIT License](LICENSE). Third-party assets
 keep their own licenses. See [CREDITS.md](CREDITS.md) for the full provenance and
-licensing audit.
+licensing audit, and
+[`packaging/THIRD-PARTY-NOTICES.txt`](packaging/THIRD-PARTY-NOTICES.txt) for the licenses
+of everything a packaged build bundles (Python, pygame-ce, SDL and their libraries).

@@ -23,6 +23,8 @@ How did you verify it? Tick what ran, and add the manual steps a reviewer can re
 - [ ] `pytest -q`
 - [ ] `python tools/visual.py` (if the screen changed, `--update` and commit the goldens)
 - [ ] `python tools/profile.py --check` (if gameplay code changed)
+- [ ] `python tools/package.py all` (if packaging, the spec or the release workflow changed)
+- [ ] `CHANGELOG.md` has a line under `[Unreleased]` (if a player would notice the change)
 
 Manual checks:
 

@@ -1,7 +1,10 @@
 """The title screen: New Game, Continue, Settings, Credits and Quit."""
 
+import sys
+
 import pygame
 
+from game import __version__
 from game.config import GAME_TITLE, HEIGHT, WIDTH
 from game.input import Action
 from game.paths import asset
@@ -31,7 +34,10 @@ class TitleScene(Scene):
         self.choices = ["New Game"]
         if self.progress is not None:
             self.choices.append("Continue")
-        self.choices.extend(["Settings", "Credits", "Quit"])
+        self.choices.extend(["Settings", "Credits"])
+        # In the browser build (P6-04) quitting would only freeze the page.
+        if sys.platform != "emscripten":
+            self.choices.append("Quit")
         self.index = 1 if self.progress is not None else 0
 
     def on_enter(self) -> None:
@@ -114,6 +120,9 @@ class TitleScene(Scene):
         if self.notice:
             note = self.small.render(self.notice, True, theme.HEALTH)
             surface.blit(note, note.get_rect(center=(width // 2, surface.get_height() - 44)))
+        # P6-01: the version a bug report should quote.
+        version = self.small.render(version_label(), True, theme.MUTED)
+        surface.blit(version, version.get_rect(bottomright=(width - 16, surface.get_height() - 12)))
 
     def _background(self, surface: pygame.Surface) -> None:
         ground = self.app.assets.ground(asset("assets", "maps", "overworld", "ground.png"))
@@ -122,3 +131,8 @@ class TitleScene(Scene):
         shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         shade.fill((8, 10, 18, 170))
         surface.blit(shade, (0, 0))
+
+
+def version_label() -> str:
+    """The version text in the title screen's corner, for example ``v1.0.0``."""
+    return f"v{__version__}"

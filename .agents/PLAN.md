@@ -13,7 +13,7 @@
 ## 0. How to Use This Plan
 
 1. **Work phase by phase, top to bottom.** Within a phase, tasks are ordered by dependency. Phases 0 and 1 are prerequisites for everything else.
-2. **Every task has an ID** (`P2-04`). Use it in branch names (`p2-04-combat`) and commit subjects (`P2-04: apply weapon damage to enemies`).
+2. **Every task has an ID** (`P2-04`). Cite it in commit messages, pull requests and comments that explain a decision. In practice each phase lives on one branch stacked on the previous one (`p0-foundation`, `p1-architecture-refactor`, … `p6-packaging-release`), each with its own pull request; a single-task branch such as `p2-04-combat` is fine for follow-up work.
 3. **Keep the game runnable after every task.** Before you call a task done, run the verification commands in [Appendix C](#appendix-c-verification-commands).
 4. **Don't change gameplay feel during refactors** (Phase 1). Movement speed, attack timing and camera behaviour must match the baseline unless a task explicitly changes them.
 5. **Tick the checkbox** in this file when a task is done, and update `README.md` whenever user-facing behaviour, controls, setup or structure change.
@@ -106,6 +106,13 @@ Severity: **H** = blocks other people from running the game or blocks release ·
 | D-21 | L | `player.py:85` | Magic is a `print()` placeholder. | P2-06 |
 | D-22 | L | `main.py:12` | Window icon is a 518×612 greyscale JPEG with no alpha. | P0-03, P3-01 |
 | D-23 | L | `audio/Fire.wav` | Inconsistent filename casing (breaks on case-sensitive filesystems if referenced as `fire.wav`). | P2-08 |
+| D-24 | H | `pyproject.toml`, `save.py:15`, `logs.py` | *(found 2026-12-09)* `platformdirs` has been imported since P3-03 but was never declared. Dev/CI installs got it through `pre-commit` → `virtualenv`; a plain `pip install .` crashed at launch. Blocks packaging. | P6-02 |
+| D-25 | M | `logs.py` `_show_on_window` | *(found 2026-12-09)* The crash and startup messages were drawn, flipped once, and the process exited, so the player never saw the report path P5-06 promised. | P6-08 |
+| D-26 | M | `ui/hud.py` `_boss_bar` | *(found 2026-12-09)* The boss name was drawn above the top edge of the screen (bar at y=16, name above it) since P3-02; HUD labels were unreadable on the shrine's pale floor. | P6-06 |
+| D-27 | L | `world/camera.py` `follow` | *(found 2026-12-09)* Areas smaller than the screen (grove 11×9, shrine 15 wide) were pinned to the top-left with black space right and below. | P6-06 |
+| D-28 | L | `scenes/credits.py` | *(found 2026-12-09)* The title's Credits screen dumped the whole `CREDITS.md`, licensing-audit tables included, as flattened markdown. | P6-05 |
+| D-29 | L | `README.md` Features | *(found 2026-12-09)* "Four monster types": the maps place three (bamboo, spirit, squid) plus three unique bosses; `raccoon` only lends the Elders its art (P5-02 note). | P6-06 |
+| D-30 | L | `audio.py` `variants` | *(found 2026-12-09)* Variant lookup hard-coded `*.wav`, so the browser build's OGG copies would lose their variants. | P6-04 |
 
 ### 1.5 Asset Utilisation
 
@@ -129,6 +136,16 @@ Severity: **H** = blocks other people from running the game or blocks release ·
 - **Trunk hitboxes for trees:** good level-feel thinking. Make it data-driven rather than removing it.
 - **Tiled-based authoring pipeline** is already in place.
 - **Full asset kit for the vertical slice** is already in the repo.
+
+### 1.7 Plan Review (2026-12-09, before Phase 6)
+
+An audit of this document against the code on `p5-quality-engineering` (238 tests green, CI green on PR #6):
+
+- **Phases 0–5 hold up.** Every ticked task has its deliverable in the code, and the phase notes match what the tests and git history show.
+- **Defects the plan had not recorded** were added as D-24 to D-30 above and fixed in Phase 6. The most serious is D-24: `platformdirs` was never a declared dependency, which would have broken every packaged or plain-pip install.
+- **Guidance that had drifted from practice**, now corrected: §0 suggested one branch per task, but work ran as one stacked branch per phase. Appendix C still showed Phase 0 commands (`requirements.txt`, `code/main.py`). §3.1 still listed `joystix.ttf`. Milestone M5 promised signed builds, although signing (P6-07) is optional.
+- **Phase 6 wording that was incomplete:** P6-02 named only `assets/` and `data/` for the bundle, but the credits screens read `CREDITS.md` at runtime, so the spec bundles it and `LICENSE`. `.gitignore` (P0-07) ignored `*.spec`, which would have hidden the PyInstaller recipe, and its unanchored `screenshots/` rule would have silently dropped `docs/media/screenshots/` (the README gallery); the first now has an exception and the second is anchored to the root (`/screenshots/`).
+- **§2 and §6 checklists** are release-time gates, not phase tasks, so they stay unticked here. §6 carries a dated status note instead.
 
 ---
 
@@ -155,6 +172,8 @@ The 1.0 release is done when **all** of the following are true:
 ## 3. Target Architecture
 
 ### 3.1 Layout (end of Phase 1)
+
+> Historical target. Since then `fonts/joystix.ttf` was replaced by `wingtip-pixel.ttf` (P3-01), and Phase 6 added `packaging/` (PyInstaller spec, launcher, icons, player README, third-party notices), `CHANGELOG.md`, `docs/release.md`, `docs/support/`, `docs/store/`, `docs/media/`, `src/game/selftest.py`, `src/game/web.py`, `tools/package.py`, `tools/release.py`, `tools/sync_labels.py`, `tools/verify_sfx.py`, `.github/labels.yml` and the `release.yml` / `labels.yml` workflows. The README's Project Structure section is the current map.
 
 ```
 <repo>/
@@ -501,17 +520,28 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 ### Phase 6: Packaging & Release (→ 1.0)
 
-- [ ] **P6-01 Versioning** (S): SemVer; `__version__` in the package, shown on the title screen and in crash logs; `CHANGELOG.md` (Keep a Changelog); tags `vX.Y.Z`.
-- [ ] **P6-02 Desktop builds** (L)
+- [x] **P6-01 Versioning** (S): SemVer; `__version__` in the package, shown on the title screen and in crash logs; `CHANGELOG.md` (Keep a Changelog); tags `vX.Y.Z`.
+- [x] **P6-02 Desktop builds** (L)
   - PyInstaller in **one-folder** mode (more reliable asset loading and fewer antivirus false positives than one-file) for Windows, macOS and Linux. `paths.py` resolves through `sys._MEIPASS` when frozen. Bundle `assets/` and `data/`. Platform icons (`.ico`, `.icns`).
   - Test each build on a clean machine or VM with no Python installed.
   - Fallback option: Nuitka if PyInstaller has problems.
-- [ ] **P6-03 Release pipeline** (M): `.github/workflows/release.yml` triggers on `v*` tags, builds all 3 OSes, zips them, attaches them to a GitHub Release, and optionally runs `butler push` to itch.io channels (`windows`, `mac`, `linux`).
-- [ ] **P6-04 Web build (optional)** (M): `pygbag`, which needs an `async` main loop (`await asyncio.sleep(0)` each frame), OGG audio and no blocking file dialogs. Check load size (`ground.png` is 3648×3200).
-- [ ] **P6-05 Legal finalisation** (S): `LICENSE` for code, complete `CREDITS.md`, an in-game credits screen, and a trademark disclaimer if any genre reference remains.
-- [ ] **P6-06 Store & README media** (S): 5+ screenshots, a gameplay GIF, a short trailer, a store description and README hero image. Capture them with `tools/screenshot.py`.
-- [ ] **P6-07 Platform trust (optional)** (M): Windows code signing (avoids SmartScreen warnings), macOS signing and notarisation.
-- [ ] **P6-08 Post-launch process** (S): bug triage labels, a crash-log attachment guide, a hotfix branch and patch release procedure.
+- [x] **P6-03 Release pipeline** (M): `.github/workflows/release.yml` triggers on `v*` tags, builds all 3 OSes, zips them, attaches them to a GitHub Release, and optionally runs `butler push` to itch.io channels (`windows`, `mac`, `linux`).
+- [x] **P6-04 Web build (optional)** (M): `pygbag`, which needs an `async` main loop (`await asyncio.sleep(0)` each frame), OGG audio and no blocking file dialogs. Check load size (`ground.png` is 3648×3200).
+- [x] **P6-05 Legal finalisation** (S): `LICENSE` for code, complete `CREDITS.md`, an in-game credits screen, and a trademark disclaimer if any genre reference remains.
+- [x] **P6-06 Store & README media** (S): 5+ screenshots, a gameplay GIF, a short trailer, a store description and README hero image. Capture them with `tools/screenshot.py`.
+- [x] **P6-07 Platform trust (optional)** (M): Windows code signing (avoids SmartScreen warnings), macOS signing and notarisation.
+- [x] **P6-08 Post-launch process** (S): bug triage labels, a crash-log attachment guide, a hotfix branch and patch release procedure.
+
+**Phase 6 implementation notes (2026-12-09):**
+
+- `P6-01`: `game.__version__` is now **1.0.0** and the only version string; `pyproject.toml` reads it (`dynamic = ["version"]`). It shows in the title screen's bottom-right corner, `--version`, the startup log and every crash report, which now also records `build: packaged` or `build: source`. `CHANGELOG.md` reconstructs 0.1.0 (Phases 0–2) and 0.2.0 (Phase 3) from history and puts Phases 4–6 under 1.0.0, dated `Unreleased`. `tools/release.py check vX.Y.Z` refuses a tag that does not match the version or whose section is undated, so dating the changelog is the deliberate last step before tagging. No tag was pushed.
+- `P6-02`: `packaging/hollow-shrine.spec` + `packaging/launcher.py`, driven by `tools/package.py build|smoke|archive|all`. The plan said to bundle `assets/` and `data/`; `CREDITS.md` and `LICENSE` are needed too, because the credits screens read `CREDITS.md` at runtime. A new `hollow-shrine --smoke-test` plays title → new game → walk/attack/cast/pause → every area headlessly against a throwaway data folder (`HOLLOW_SHRINE_DATA_DIR`) and exits 0/1; every build runs it. The spec excludes `ssl`, `_hashlib`, `_bz2`, `_lzma`, `_zstd` and `_decimal` (the rotating log handler pulled OpenSSL in through `logging.handlers`), which keeps OpenSSL, bzip2, xz, zstd and mpdecimal out of the bundle and out of the notices (the same Python 3.14 host build went from 19.7 to 16.8 MiB; the CI-equivalent Python 3.13 build is 14.4 MiB). **Clean-machine test:** the Linux build, made inside Debian 12 (glibc 2.36) like CI, passed `--version` and `--smoke-test` in fresh `ubuntu:24.04` and `debian:bookworm-slim` containers with no Python and no network. Windows and macOS are built and smoke-tested on fresh CI runners by the `Release` workflow on every packaging pull request; a human playthrough on clean Windows and macOS machines remains a release gate in `docs/release.md` §2. Nuitka was not needed. Icons: `tools/make_icon.py` now also writes `packaging/icons/hollow-shrine.ico` (16–256 px) and `.icns` (16–1024 px) as nearest-neighbour frames of the same 16 px emblem. Fixed D-24 (`platformdirs` undeclared).
+- `P6-03`: `.github/workflows/release.yml`: Linux builds in a `python:3.13-slim-bookworm` container (portable glibc baseline, independent of runner images), Windows and macOS on the latest runners, Python 3.13. Tags publish a GitHub Release with every zip, `SHA256SUMS.txt` and the CHANGELOG section as notes; `butler` pushes `windows`/`mac`/`linux`/`html5` channels only when `BUTLER_API_KEY` and `ITCH_TARGET` exist. Pull requests that touch packaging run the build jobs without publishing. Linux archives are zips that keep exec bits and symlinks; macOS uses `ditto` so the bundle and its signature survive.
+- `P6-04`: `game/web.py` holds the async loop (`await asyncio.sleep(0)` per frame), kept out of `app.py` so desktop builds never collect `asyncio`. `tools/package.py web` stages the app, converts WAV → OGG with ffmpeg and rewrites `audio.toml`, vendors the pure-Python `platformdirs`, and runs pygbag 0.9.3. Testing in headless Chromium found that pygbag only loads its pygame-ce wasm when `main.py` itself imports `pygame`, so the generated entry does. Verified: title renders, New Game starts, walking, attacking and the HUD work. Load size: 1.3 MiB bundle; the overworld `ground.png` is 180 KiB on disk and about 45 MiB decoded. Quit is hidden in the browser. Saves are not persistent there (documented). Fixed D-30.
+- `P6-05`: `LICENSE` (MIT) was already present. The credits roll gained **Licenses** and **Trademarks** stanzas, and the title's Credits screen now shows that roll plus the version instead of the raw audit (D-28). `packaging/THIRD-PARTY-NOTICES.txt` lists all 26 bundled components (Python, pygame-ce, SDL2 family, FreeType, HarfBuzz, libpng, libjpeg-turbo, libtiff, libwebp, Xiph codecs, FLAC, WavPack, mpg123, libsndfile, FluidSynth, alsa-lib, libffi, Expat, GCC runtime, PyInstaller bootloader, …) with the full license texts; builds append the PSF license of the bundled interpreter. **Not closed:** the 8 sound effects still cannot be hash-matched because the pack must be downloaded by a person (an automated download from itch.io was attempted and blocked by the session's permission policy). `tools/verify_sfx.py <pack>` does the comparison (bytes, then decoded audio) and is a release gate. Whether the LGPL source pointers suffice for a given storefront is flagged as a publisher decision in `docs/release.md`.
+- `P6-06`: `tools/screenshot.py --media docs/media` plays one seeded, frozen-clock session and writes 7 screenshots, `gameplay.gif` (640 px, 15 fps), a 20 s captioned `trailer.mp4` with the game's music (H.264 via x264 or OpenH264, VP9/WebM fallback), and a HUD-free `hero.png`; `docs/store/itch-page.md` has the store copy, tags, requirements and an announcement template. Reviewing the frames exposed D-26 and D-27, both fixed; the visual goldens were regenerated for the moved boss bar.
+- `P6-07`: implemented as optional workflow steps gated on secrets (Windows `signtool` with a timestamp; macOS keychain import, hardened-runtime signing through the spec, `notarytool` + `stapler`). **Not exercised**: it needs paid certificates. `docs/release.md` §6 lists the secrets and how to dry-run it with `workflow_dispatch`.
+- `P6-08`: `.github/labels.yml` (28 labels: type, status, priority P0–P3, platform, area) with `tools/sync_labels.py` and a `Labels` workflow; issue templates add `needs-triage`. `docs/support/crash-reports.md` (player guide, including the privacy note that tracebacks contain paths), `docs/support/triage.md`, and the patch, hotfix and rollback procedures in `docs/release.md` §7. Fixed D-25: crash and startup messages now wait for a key (120 s cap).
 
 ---
 
@@ -524,7 +554,7 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 | **M2 · Alpha** | P2 | Full combat and progression loop with HUD and audio | ~3–4 weeks |
 | **M3 · Beta** | P3 + P4 | Original, complete, persistent, polished game | ~4–6 weeks |
 | **M4 · Release candidate** | P5 | Tested, profiled, crash-safe | ~1.5–2 weeks |
-| **M5 · 1.0** | P6 | Signed builds on GitHub Releases / itch.io | ~1–2 weeks |
+| **M5 · 1.0** | P6 | Packaged builds on GitHub Releases / itch.io (signed once certificates exist, P6-07) | ~1–2 weeks |
 
 **Dependencies:**
 
@@ -539,6 +569,8 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 ---
 
 ## 6. Release Checklist (1.0)
+
+> These are release-time gates and stay unticked until a person checks them for a specific tag. The step-by-step version, with the clean-machine table per OS, is [`docs/release.md`](../docs/release.md) §2. Status on 2026-12-09: the automatable parts pass (CI, packaged smoke tests, Linux clean containers, web build boot); open human items are the Windows and macOS clean-machine playthroughs, the sound-effect hash check (`tools/verify_sfx.py`), dating the CHANGELOG and pushing the tag.
 
 - [ ] All Phase 0–6 required tasks checked (optional tasks marked as cut or done).
 - [ ] CI green on all OS × Python combinations. Release workflow produced 3 artifacts.
@@ -699,33 +731,43 @@ self.offset += (target - self.offset) * min(1, CAMERA_LERP * dt)  # or self.offs
 | D-09 | P0-03, P4-10 | | D-21 | P2-06 |
 | D-10 | P0-03, P1-08 | | D-22 | P0-03, P3-01 |
 | D-11 | P0-03 | | D-23 | P2-08 |
-| D-12 | P0-03 | | | |
+| D-12 | P0-03 | | D-24 | P6-02 |
+| D-25 | P6-08 | | D-26 | P6-06 |
+| D-27 | P6-06 | | D-28 | P6-05 |
+| D-29 | P6-06 | | D-30 | P6-04 |
 
 ---
 
 ## Appendix C: Verification Commands
 
 ```bash
-# environment (Phase 0)
+# environment
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt     # Phase 1+: pip install -e .[dev]
+pip install -e ".[dev]"                 # add ,release for desktop builds; ,web for the browser build
 
 # run the game
-python code/main.py                 # Phase 0 (after P0-02, works from any directory)
-python -m game                      # Phase 1+
+python -m game                          # or: hollow-shrine
+python -m game --version
+hollow-shrine --smoke-test              # headless check of an install; exit 0 = OK
 
 # static checks
 ruff check . && ruff format --check .
-mypy src                            # Phase 1+
+mypy src
 
-# tests (headless)
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy pytest -q
+# tests (headless; conftest selects the dummy SDL drivers)
+pytest -q
+pytest -q --cov=game --cov-report=json:coverage.json && python tools/coverage_gate.py coverage.json --min 70
 
-# before/after screenshot for visual changes
-python tools/screenshot.py --seed 1 --frames 5 --out screenshots/<task-id>.png
+# visual goldens and profiling
+python tools/visual.py                  # --update after an intentional visual change
+python tools/profile.py --frames 120 --check
 
-# profiling
-python tools/profile.py --scene heavy --frames 600
+# packaging and release (Phase 6)
+python tools/package.py all             # build + smoke + dist/hollow-shrine-<v>-<platform>.zip
+python tools/package.py web             # dist/hollow-shrine-<v>-web.zip (needs ffmpeg)
+python tools/release.py check vX.Y.Z    # what the release workflow runs before publishing
+python tools/screenshot.py --media docs/media
+python tools/verify_sfx.py <extracted Ninja Adventure pack>
 ```
 
 **Per-task Definition of Done:** acceptance criteria met · lint, type check and tests green · game launched and manually checked for 60 s · README and this checklist updated · one focused commit referencing the task ID.

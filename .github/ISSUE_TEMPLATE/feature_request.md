@@ -2,7 +2,7 @@
 name: Feature request
 about: Suggest an addition or a change in direction
 title: ""
-labels: enhancement
+labels: enhancement, needs-triage
 assignees: ""
 ---
 

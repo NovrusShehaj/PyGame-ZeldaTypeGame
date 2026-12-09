@@ -8,12 +8,15 @@ message on screen or on stderr instead of a raw traceback.
 
 import logging
 import logging.handlers
+import os
 import platform
 import sys
 import time
 import traceback
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 
 from game import __version__
 from game.paths import BASE_DIR
@@ -21,15 +24,33 @@ from game.paths import BASE_DIR
 LOG_NAME = "hollow-shrine.log"
 MAX_BYTES = 1_000_000
 BACKUP_COUNT = 3
+# How long a crash or startup message stays up if nobody presses a key (P6-08:
+# the player has to be able to read the report path before the window closes).
+MESSAGE_TIMEOUT_S = 120.0
 
 logger = logging.getLogger("game")
 
 
+LOG_DIR_ENV = "HOLLOW_SHRINE_LOG_DIR"
+
+
 def log_dir() -> Path:
-    """The per-user directory crash and runtime logs live in."""
+    """The per-user directory crash and runtime logs live in.
+
+    ``HOLLOW_SHRINE_LOG_DIR`` overrides it (used by the release workflow to collect
+    the self-test log from each packaged build).
+    """
+    override = os.environ.get(LOG_DIR_ENV)
+    if override:
+        return Path(override)
     from platformdirs import user_log_dir
 
     return Path(user_log_dir("hollow-shrine", appauthor=False))
+
+
+def build_kind() -> str:
+    """``packaged`` for a frozen release build, ``source`` for a checkout or pip install."""
+    return "packaged" if getattr(sys, "frozen", False) else "source"
 
 
 def setup_logging(directory: Path | None = None) -> logging.Logger:
@@ -62,7 +83,9 @@ def setup_logging(directory: Path | None = None) -> logging.Logger:
     console.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
     logger.addHandler(console)
     logger.propagate = False
-    logger.info("The Hollow Shrine %s started from %s", __version__, BASE_DIR)
+    logger.info(
+        "The Hollow Shrine %s (%s build) started from %s", __version__, build_kind(), BASE_DIR
+    )
     return logger
 
 
@@ -91,6 +114,7 @@ def _write_crash_report(
     path = (directory or log_dir()) / f"crash-{stamp}.log"
     body = [
         f"game: The Hollow Shrine {__version__}",
+        f"build: {build_kind()}",
         f"os: {platform.platform()}",
         f"python: {sys.version.split()[0]}",
         f"when: {stamp}",
@@ -132,10 +156,34 @@ def _show_on_window(note: str) -> None:
         raise RuntimeError("no window to draw the message on")
     surface.fill((24, 20, 28))
     small = pygame.font.Font(None, 34)
-    lines = note.splitlines()
+    lines = [*note.splitlines(), "", "Press any key to close."]
     y = surface.get_height() // 2 - len(lines) * 24
     for line in lines:
         rendered = small.render(line, True, (232, 226, 214))
         surface.blit(rendered, rendered.get_rect(center=(surface.get_width() // 2, y)))
         y += 48
     pygame.display.flip()
+    pygame.event.clear()
+    wait_for_dismiss(pygame.event.get, time.monotonic, pygame.time.wait)
+
+
+def wait_for_dismiss(
+    get_events: Callable[[], Iterable[Any]],
+    now: Callable[[], float],
+    sleep_ms: Callable[[int], object],
+    timeout_s: float = MESSAGE_TIMEOUT_S,
+) -> bool:
+    """Block until a key, click, controller button or window close, or the timeout.
+
+    Returns True if the player dismissed the message. The pieces are injected so
+    the loop is testable without a window.
+    """
+    import pygame
+
+    dismiss = {pygame.QUIT, pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.JOYBUTTONDOWN}
+    deadline = now() + timeout_s
+    while now() < deadline:
+        if any(event.type in dismiss for event in get_events()):
+            return True
+        sleep_ms(50)
+    return False

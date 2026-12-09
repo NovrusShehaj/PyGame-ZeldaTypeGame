@@ -21,6 +21,8 @@ TEXT = (240, 240, 240)
 DIM = (0, 0, 0, 150)
 FADE = (0, 0, 0)
 MUTED = (150, 150, 160)
+# Drop shadow under HUD text, so labels stay readable on the shrine's pale floor.
+TEXT_SHADOW = (8, 10, 18)
 
 BAR_WIDTH = 220
 BAR_HEIGHT = 18

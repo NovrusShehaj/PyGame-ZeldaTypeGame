@@ -32,7 +32,10 @@ def test_app_uses_saved_key_bindings(display, fake_keys, fake_clock, tmp_path, m
     assert app.level.current_attack is None, "Space should no longer attack"
 
     fake_keys.press(pygame.K_j)
-    app.step()
+    for _ in range(8):
+        app.step()
+        if app.level.current_attack is not None:
+            break
     fake_keys.release(pygame.K_j)
     assert app.level.current_attack is not None, "J should attack after rebinding"
 
@@ -40,7 +43,8 @@ def test_app_uses_saved_key_bindings(display, fake_keys, fake_clock, tmp_path, m
 def test_app_opens_at_the_saved_scale(display, fake_keys, fake_clock, tmp_path, monkeypatch):
     write_settings(Settings(scale=2), tmp_path / "settings.json")
     app = _new_app(display, fake_keys, fake_clock, tmp_path, monkeypatch)
-    assert app.screen.get_size() == (2560, 1440)
+    assert app.window.get_size() == (2560, 1440)
+    assert app.screen.get_size() == (1280, 720)
 
 
 def test_apply_settings_rebinds_keys_and_persists(
@@ -67,9 +71,11 @@ def test_apply_settings_resizes_the_window(display, fake_keys, fake_clock, tmp_p
     settings = app.settings
     settings.scale = 2
     app.apply_settings(settings)
-    assert app.screen.get_size() == (2560, 1440)
+    assert app.window.get_size() == (2560, 1440)
+    assert app.screen.get_size() == (1280, 720)
     settings.scale = 1
     app.apply_settings(settings)
+    assert app.window.get_size() == (1280, 720)
     assert app.screen.get_size() == (1280, 720)
 
 

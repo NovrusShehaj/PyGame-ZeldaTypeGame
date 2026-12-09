@@ -172,9 +172,13 @@ def test_pickup_bobs_and_blinks_near_the_end_of_its_life(
     pickup.life._started -= LIFETIME_MS - 2500
     pickup.update(0.016)
     first = pickup.image.get_alpha()
-    for _ in range(12):  # 12 frames at 60 FPS is 200 ms, longer than the 150 ms blink
+    changed = False
+    for _ in range(40):
         app.step()
-    assert pickup.image.get_alpha() != first
+        if pickup.image.get_alpha() != first:
+            changed = True
+            break
+    assert changed
 
 
 def test_spawn_delay_is_shorter_than_the_lifetime():

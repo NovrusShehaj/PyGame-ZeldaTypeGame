@@ -447,16 +447,23 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 ### Phase 4: Polish & UX
 
-- [ ] **P4-01 Title screen** (S): New Game / Continue / Settings / Credits / Quit, with background art and music.
-- [ ] **P4-02 Pause menu** (S): `Esc` or Start opens Resume / Settings / Quit to Title. Gameplay is frozen (dt not applied). Replaces the temporary `Esc`-quits from P0-03.
-- [ ] **P4-03 Settings menu** (M): volume sliders, fullscreen toggle, window scale, key and button remapping with conflict detection, screen shake toggle, show FPS.
-- [ ] **P4-04 Resolution independence** (M): render to a fixed logical surface (1280×720), scale to the window with letterboxing (`pygame.SCALED` or manual integer scaling), and handle HiDPI and window resizing.
-- [ ] **P4-05 Camera** (S) · fixes D-07: clamp the offset to `[0, map_size − screen_size]`; optional lerp smoothing; screen shake on heavy hits ([Appendix A.5](#a5-camera-clamp)).
-- [ ] **P4-06 Game feel** (M): white hit flash, 2–4 frame hit-stop on heavy hits, knockback tuning, attack wind-up/recovery timing, SFX variety (random choice among variants).
-- [ ] **P4-07 Transitions** (S): fades between scenes and areas.
-- [ ] **P4-08 Accessibility** (M): full remapping, gamepad parity, toggles to reduce flashing and shake, readable UI contrast (health/energy distinguishable by more than colour), pause anywhere.
-- [ ] **P4-09 Onboarding** (S): a first-time contextual controls hint that adapts to keyboard or gamepad.
-- [ ] **P4-10 Debug tools** (S): the F3 overlay shows FPS, frame ms, entity count and hitbox outlines. Gated behind a `--debug` CLI flag in release builds.
+- [x] **P4-01 Title screen** (S): New Game / Continue / Settings / Credits / Quit, with background art and music.
+- [x] **P4-02 Pause menu** (S): `Esc` or Start opens Resume / Settings / Quit to Title. Gameplay is frozen (dt not applied). Replaces the temporary `Esc`-quits from P0-03.
+- [x] **P4-03 Settings menu** (M): volume sliders, fullscreen toggle, window scale, key and button remapping with conflict detection, screen shake toggle, show FPS.
+- [x] **P4-04 Resolution independence** (M): render to a fixed logical surface (1280×720), scale to the window with letterboxing (`pygame.SCALED` or manual integer scaling), and handle HiDPI and window resizing.
+- [x] **P4-05 Camera** (S) · fixes D-07: clamp the offset to `[0, map_size − screen_size]`; optional lerp smoothing; screen shake on heavy hits ([Appendix A.5](#a5-camera-clamp)).
+- [x] **P4-06 Game feel** (M): white hit flash, 2–4 frame hit-stop on heavy hits, knockback tuning, attack wind-up/recovery timing, SFX variety (random choice among variants).
+- [x] **P4-07 Transitions** (S): fades between scenes and areas.
+- [x] **P4-08 Accessibility** (M): full remapping, gamepad parity, toggles to reduce flashing and shake, readable UI contrast (health/energy distinguishable by more than colour), pause anywhere.
+- [x] **P4-09 Onboarding** (S): a first-time contextual controls hint that adapts to keyboard or gamepad.
+- [x] **P4-10 Debug tools** (S): the F3 overlay shows FPS, frame ms, entity count and hitbox outlines. Gated behind a `--debug` CLI flag in release builds.
+
+**Phase 4 notes:**
+
+- The picture is always drawn at 1280×720 and scaled by an integer onto the window, with black bars if the window is not an exact multiple.
+- `Esc` opens the pause menu during play, dialogue and the upgrade screen. It no longer quits.
+- Attack swings wait 48 ms before the weapon appears and put it away 64 ms before the player can move again.
+- Health and energy bars are labelled HP and EN. Energy is striped, so the two meters are not told apart by colour alone.
 
 ---
 

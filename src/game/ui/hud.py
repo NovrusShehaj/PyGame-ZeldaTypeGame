@@ -24,12 +24,16 @@ class Hud:
             pygame.Rect(theme.MARGIN, 48, theme.BAR_WIDTH, theme.BAR_HEIGHT),
             player.health / player.vitals.health.maximum,
             theme.HEALTH,
+            "HP",
+            striped=False,
         )
         self._bar(
             surface,
             pygame.Rect(theme.MARGIN, 72, theme.BAR_WIDTH, theme.BAR_HEIGHT),
             player.energy / player.vitals.energy.maximum,
             theme.ENERGY,
+            "EN",
+            striped=True,
         )
         weapon_box = pygame.Rect(
             theme.MARGIN,
@@ -75,7 +79,7 @@ class Hud:
         )
         width = surface.get_width() - 2 * theme.MARGIN
         rect = pygame.Rect(theme.MARGIN, theme.MARGIN, width, theme.BAR_HEIGHT)
-        self._bar(surface, rect, boss.health / boss.stats.health, theme.HEALTH)
+        self._bar(surface, rect, boss.health / boss.stats.health, theme.HEALTH, "")
         name = self.font.render(boss.stats.title or boss.name, True, theme.TEXT)
         surface.blit(name, name.get_rect(midbottom=(rect.centerx, rect.top - 4)))
 
@@ -85,12 +89,26 @@ class Hud:
         rect: pygame.Rect,
         fraction: float,
         color: tuple[int, int, int],
+        label: str,
+        striped: bool = False,
     ) -> None:
         pygame.draw.rect(surface, theme.BAR_BG, rect)
         inner = rect.inflate(-4, -4)
         inner.width = max(0, int(inner.width * max(0.0, min(1.0, fraction))))
         pygame.draw.rect(surface, color, inner)
+        if striped:
+            for x_pos in range(inner.left, inner.right, 8):
+                pygame.draw.line(
+                    surface,
+                    theme.BAR_BG,
+                    (x_pos, inner.top),
+                    (x_pos + 4, inner.bottom),
+                    2,
+                )
         pygame.draw.rect(surface, theme.BAR_BORDER, rect, 2)
+        if label:
+            text = self.font.render(label, True, theme.TEXT)
+            surface.blit(text, text.get_rect(midleft=(rect.right + 8, rect.centery)))
 
     def _box(
         self,

@@ -85,6 +85,7 @@ class Enemy(Entity):
             return False
         self.health = max(0, self.health - amount)
         self.invincible = True
+        self.flash_s = 0.08
         self.hurt.start(self.catalog.iframe_ms)
         away = pygame.Vector2(self.hitbox.center) - pygame.Vector2(source.hitbox.center)
         if away.length_squared() == 0:

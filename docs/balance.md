@@ -56,4 +56,4 @@ Three ordinary kills produce exactly 100 EXP, which is the first upgrade cost. T
 | Spirit: 36 HP, 210 px/s, notice 460, 12 damage | Fragile and fast, with the longest sight line. The nearest spirit is 773 px away, so it still does not see the spawn. |
 | Raccoon: 220 HP, 70 px/s, radius 120, 28 damage, 120 EXP | Slow, heavy, and worth a full upgrade by itself. Knockback speed is only 90 px/s, so it barely slides. |
 | Invincibility 500 ms (player) and 300 ms (enemy) | One swing or one monster attack lands once. Flame tiles share that window, so a spell does not melt a target. |
-| Knockback lasts 200 ms | Long enough to separate the sprites, short enough that a chasing monster comes back. |
+| Knockback lasts 200 ms | Long enough to separate the sprites, short enough that a chasing monster comes back. Bamboo and spirit were slowed to 180 and 160 px/s of knockback so a follow-up swing still reaches them. |

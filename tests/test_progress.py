@@ -51,6 +51,10 @@ def _choose(fake_keys, app, label: str) -> None:
     fake_keys.press(pygame.K_RETURN)
     app.step()
     fake_keys.release(pygame.K_RETURN)
+    for _ in range(80):
+        if not app.running or isinstance(app.scenes.top, GameplayScene):
+            break
+        app.step()
 
 
 def test_title_offers_new_game_and_quit_without_a_save(
@@ -58,7 +62,7 @@ def test_title_offers_new_game_and_quit_without_a_save(
 ):
     app = _new_app(display, fake_keys, fake_clock, tmp_path, monkeypatch)
     assert isinstance(app.scenes.top, TitleScene)
-    assert app.scenes.top.choices == ["New Game", "Quit"]
+    assert app.scenes.top.choices == ["New Game", "Settings", "Credits", "Quit"]
     assert app.scenes.top.index == 0
 
 
@@ -69,7 +73,7 @@ def test_title_offers_continue_when_a_save_exists(
     app = _new_app(display, fake_keys, fake_clock, tmp_path, monkeypatch)
     title = app.scenes.top
     assert isinstance(title, TitleScene)
-    assert title.choices == ["New Game", "Continue", "Quit"]
+    assert title.choices == ["New Game", "Continue", "Settings", "Credits", "Quit"]
     assert title.index == 1, "Continue should be the default selection"
 
 
@@ -204,7 +208,7 @@ def test_corrupt_save_shows_a_notice_and_starts_fresh(
     app = _new_app(display, fake_keys, fake_clock, tmp_path, monkeypatch)
     title = app.scenes.top
     assert isinstance(title, TitleScene)
-    assert title.choices == ["New Game", "Quit"]
+    assert title.choices == ["New Game", "Settings", "Credits", "Quit"]
     assert "corrupt save" in title.notice
     assert (tmp_path / "save.corrupt").exists()
     _choose(fake_keys, app, "New Game")
@@ -215,10 +219,5 @@ def test_quit_on_the_title_screen_stops_the_game(
     display, fake_keys, fake_clock, tmp_path, monkeypatch
 ):
     app = _new_app(display, fake_keys, fake_clock, tmp_path, monkeypatch)
-    fake_keys.press(pygame.K_DOWN)
-    app.step()
-    fake_keys.release(pygame.K_DOWN)
-    app.step()
-    fake_keys.press(pygame.K_RETURN)
-    app.step()
+    _choose(fake_keys, app, "Quit")
     assert app.running is False

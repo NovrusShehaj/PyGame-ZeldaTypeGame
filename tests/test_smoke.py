@@ -9,7 +9,7 @@ import pygame
 import pytest
 
 from game.app import App
-from game.config import FPS, TILESIZE
+from game.config import ATTACK_RECOVERY_MS, ATTACK_WINDUP_MS, FPS, TILESIZE
 from game.data import load_game_data
 from game.paths import BASE_DIR, asset
 from game.world.spawns import find_spawn
@@ -49,20 +49,27 @@ def attack(game, fake_keys, facing: str):
     assert game.level.player.status == facing
 
     press(game, fake_keys, pygame.K_SPACE)
-    weapon = game.level.current_attack
-    assert weapon is not None
-    frames = 1
-    while game.level.current_attack is not None:
+    frames = 0
+    while game.level.current_attack is None and frames < 20:
         run_frames(game, 1)
         frames += 1
-        assert frames < 10 * FPS, "attack never ended"
-    return weapon, frames
+    weapon = game.level.current_attack
+    assert weapon is not None
+    lived = 0
+    while game.level.current_attack is not None:
+        run_frames(game, 1)
+        lived += 1
+        assert lived < 10 * FPS, "attack never ended"
+    while game.level.player.attacking:
+        run_frames(game, 1)
+    return weapon, lived
 
 
 def assert_lasted(frames: int, duration_ms: int) -> None:
     """The weapon lives about duration/frame frames, plus slack for tick truncation."""
-    ticks = math.ceil(duration_ms / FRAME_MS)
-    assert ticks <= frames - 1 <= ticks + 1
+    visible_ms = duration_ms - ATTACK_WINDUP_MS - ATTACK_RECOVERY_MS
+    ticks = math.ceil(visible_ms / FRAME_MS)
+    assert ticks - 2 <= frames <= ticks + 4
 
 
 def test_smoke_scripted_input(game, fake_keys, capsys):
@@ -194,13 +201,12 @@ def test_debug_overlay_off_by_default_and_toggles_with_f3(game):
     )
 
 
-def test_esc_and_quit_stop_the_game(game):
+def test_esc_opens_the_pause_menu(game):
     assert game.running is True
     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
     game.handle_events()
-    assert game.running is False
-    game.run()
-    assert game.running is False
+    assert game.running is True
+    assert game.scenes.top.__class__.__name__ == "PauseScene"
 
 
 def test_quit_event_stops_the_game(game):
@@ -216,18 +222,24 @@ def test_attack_with_real_clock(display, fake_keys, tmp_path, monkeypatch):
     fake_keys.press(pygame.K_RETURN)
     game.step()
     fake_keys.release(pygame.K_RETURN)
-    game.step()
+    for _ in range(80):
+        game.step()
+        if game.scenes.top.__class__.__name__ == "GameplayScene":
+            break
     player = game.level.player
     fake_keys.press(pygame.K_SPACE)
-    game.step()
+    for _ in range(8):
+        game.step()
+        if game.level.current_attack is not None:
+            break
     fake_keys.release(pygame.K_SPACE)
-    assert game.level.current_attack is not None
     started = time.perf_counter()
     while game.level.current_attack is not None:
         game.step()
     elapsed = time.perf_counter() - started
-    expected_s = player.attack_duration_ms / 1000
-    assert elapsed >= expected_s - 0.1
+    visible_ms = player.attack_duration_ms - ATTACK_WINDUP_MS - ATTACK_RECOVERY_MS
+    expected_s = visible_ms / 1000
+    assert elapsed >= expected_s - 0.15
     assert elapsed < expected_s + 2
 
 

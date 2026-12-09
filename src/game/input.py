@@ -37,6 +37,16 @@ class Action(enum.Enum):
     UPGRADE = "upgrade"
 
 
+DEFAULT_BUTTONS = {
+    Action.ATTACK: _BUTTON_ATTACK,
+    Action.MAGIC: _BUTTON_MAGIC,
+    Action.NEXT_WEAPON: _BUTTON_NEXT_WEAPON,
+    Action.NEXT_MAGIC: _BUTTON_NEXT_MAGIC,
+    Action.PAUSE: _BUTTON_PAUSE,
+    Action.UPGRADE: _BUTTON_UPGRADE,
+}
+
+
 def parse_key(name: str) -> int:
     """Return the ``pygame`` key constant for a name such as ``\"space\"`` or ``\"left ctrl\"``."""
     normalized = name.strip().lower()
@@ -79,13 +89,19 @@ class Input:
     horizontal direction wins over a vertical one, matching the keyboard.
     """
 
-    def __init__(self, bindings: Mapping[Action, tuple[int, ...]]) -> None:
+    def __init__(
+        self,
+        bindings: Mapping[Action, tuple[int, ...]],
+        buttons: Mapping[Action, int] | None = None,
+    ) -> None:
         self._bindings = dict(bindings)
+        self._buttons = dict(DEFAULT_BUTTONS if buttons is None else buttons)
         self._held: set[Action] = set()
         self._pressed: set[Action] = set()
         self._released: set[Action] = set()
         self._event_keys: set[int] = set()
         self._joysticks: list[pygame.joystick.JoystickType] = []
+        self.device = "keyboard"
         pygame.joystick.init()
         self._refresh_joysticks()
 
@@ -93,14 +109,21 @@ class Input:
         """Replace the key bindings, for example after the player remaps a key."""
         self._bindings = dict(bindings)
 
+    def rebind_buttons(self, buttons: Mapping[Action, int]) -> None:
+        """Replace the gamepad button mapping."""
+        self._buttons = dict(buttons)
+
     def process(self, event: pygame.event.Event) -> None:
         """Record a keyboard edge or a controller being attached or removed."""
         if event.type == pygame.KEYDOWN:
             self._event_keys.add(int(event.key))
+            self.device = "keyboard"
         elif event.type == pygame.KEYUP:
             self._event_keys.discard(int(event.key))
         elif event.type in (pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED):
             self._refresh_joysticks()
+        elif event.type in (pygame.JOYBUTTONDOWN, pygame.JOYAXISMOTION, pygame.JOYHATMOTION):
+            self.device = "gamepad"
 
     def begin_frame(self) -> None:
         """Sample keyboard and gamepad state and update press edges."""
@@ -181,18 +204,11 @@ class Input:
             actions.add(Action.MOVE_LEFT)
 
     def _poll_buttons(self, joystick: pygame.joystick.JoystickType, actions: set[Action]) -> None:
-        mapping = {
-            _BUTTON_ATTACK: Action.ATTACK,
-            _BUTTON_MAGIC: Action.MAGIC,
-            _BUTTON_NEXT_WEAPON: Action.NEXT_WEAPON,
-            _BUTTON_NEXT_MAGIC: Action.NEXT_MAGIC,
-            _BUTTON_PAUSE: Action.PAUSE,
-            _BUTTON_UPGRADE: Action.UPGRADE,
-        }
         count = joystick.get_numbuttons()
-        for index, action in mapping.items():
+        for action, index in self._buttons.items():
             if index < count and joystick.get_button(index):
                 actions.add(action)
+                self.device = "gamepad"
 
     def _refresh_joysticks(self) -> None:
         self._joysticks = [

@@ -14,6 +14,17 @@ GAME_TITLE = "The Hollow Shrine"
 # Seconds simulated by one frame. A stall longer than this cannot teleport the player.
 MAX_DT = 0.05
 
+# Attack feel: the weapon appears after the wind-up and disappears before the lock ends.
+ATTACK_WINDUP_MS = 48
+ATTACK_RECOVERY_MS = 64
+
+# A hit this large freezes the action for a few frames and shakes the camera.
+HEAVY_HIT = 20
+HIT_STOP_FRAMES = 3
+
+# How quickly the camera catches the clamped target. Higher is snappier.
+CAMERA_LERP = 10.0
+
 # The area the game opens in, and the spawn point inside it.
 START_AREA = "overworld"
 START_SPAWN = "start"

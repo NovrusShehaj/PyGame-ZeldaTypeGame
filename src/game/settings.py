@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pygame
 
-from game.input import parse_key
+from game.input import DEFAULT_BUTTONS, parse_key
 from game.save import save_dir
 
 SETTINGS_NAME = "settings.json"
@@ -38,9 +38,13 @@ class Settings:
     fullscreen: bool = False
     scale: int = 1
     screen_shake: bool = True
+    reduce_flashing: bool = False
     show_fps: bool = False
+    seen_controls_hint: bool = False
     # Key names as written in data/keybinds.toml, e.g. {"attack": ["space"]}.
     keybinds: dict[str, list[str]] = field(default_factory=dict)
+    # Gamepad button indexes, e.g. {"attack": 0}.
+    buttons: dict[str, int] = field(default_factory=dict)
 
 
 def settings_path() -> Path:
@@ -56,7 +60,8 @@ def default_settings() -> Settings:
     return Settings(
         keybinds={
             action.value: [key_name(code) for code in codes] for action, codes in bindings.items()
-        }
+        },
+        buttons={action.value: index for action, index in DEFAULT_BUTTONS.items()},
     )
 
 
@@ -145,7 +150,9 @@ def _merge(settings: Settings, data: dict[str, object]) -> Settings:
     settings.sfx_volume = _unit(data.get("sfx_volume"), settings.sfx_volume)
     settings.fullscreen = _flag(data.get("fullscreen"), settings.fullscreen)
     settings.screen_shake = _flag(data.get("screen_shake"), settings.screen_shake)
+    settings.reduce_flashing = _flag(data.get("reduce_flashing"), settings.reduce_flashing)
     settings.show_fps = _flag(data.get("show_fps"), settings.show_fps)
+    settings.seen_controls_hint = _flag(data.get("seen_controls_hint"), settings.seen_controls_hint)
     scale = data.get("scale")
     if isinstance(scale, int) and not isinstance(scale, bool) and scale in SCALE_CHOICES:
         settings.scale = scale
@@ -161,7 +168,36 @@ def _merge(settings: Settings, data: dict[str, object]) -> Settings:
                 except ValueError:
                     continue
         settings.keybinds = merged
+    buttons = data.get("buttons")
+    if isinstance(buttons, dict):
+        merged_buttons = dict(settings.buttons)
+        for action, index in buttons.items():
+            if action in merged_buttons and isinstance(index, int) and not isinstance(index, bool):
+                merged_buttons[action] = index
+        settings.buttons = merged_buttons
     return settings
+
+
+def assign_key(settings: Settings, action: str, key: str) -> str | None:
+    """Bind ``key`` to ``action``. Return an error message when the key is taken."""
+    try:
+        parse_key(key)
+    except ValueError:
+        return f"Unknown key {key}"
+    for other, names in settings.keybinds.items():
+        if other != action and key in names:
+            return f"{key} is already bound to {other.replace('_', ' ')}"
+    settings.keybinds[action] = [key]
+    return None
+
+
+def assign_button(settings: Settings, action: str, button: int) -> str | None:
+    """Bind a gamepad button to ``action``. Return an error when that button is taken."""
+    for other, bound in settings.buttons.items():
+        if other != action and bound == button:
+            return f"Button {button} is already bound to {other.replace('_', ' ')}"
+    settings.buttons[action] = button
+    return None
 
 
 def _unit(value: object, default: float) -> float:

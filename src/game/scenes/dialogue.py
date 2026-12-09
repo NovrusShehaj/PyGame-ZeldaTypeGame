@@ -40,6 +40,11 @@ class DialogueScene(Scene):
     def apply_input(self) -> None:
         """Complete the line, or close the box."""
         controls = self.app.input
+        if controls.just_pressed(Action.PAUSE):
+            from game.scenes.pause import PauseScene
+
+            self.app.scenes.push(PauseScene(self.app))
+            return
         if not (
             controls.just_pressed(Action.CONFIRM)
             or controls.just_pressed(Action.ATTACK)

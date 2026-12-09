@@ -43,6 +43,7 @@ class GameplayScene(Scene):
         self.defeated: set[str] = set()
         self.play_time_s = 0.0
         self._since_save = 0.0
+        self._hint_time = 0.0
         self._vitals: Vitals | None = None
         self._weapon_index = 0
         self._spell_index = 0
@@ -135,15 +136,19 @@ class GameplayScene(Scene):
         self.save_now()
 
     def apply_input(self) -> None:
-        """Quit, open the upgrade menu, or toggle the debug overlay."""
+        """Open the pause or upgrade menu, talk, or toggle the debug overlay."""
         if self.app.input.just_pressed(Action.PAUSE):
-            self.app.quit()
+            from game.scenes.pause import PauseScene
+
+            self.app.scenes.push(PauseScene(self.app))
         if self.app.input.just_pressed(Action.UPGRADE):
             self.app.scenes.push(UpgradeScene(self.app, self))
-        if self.app.input.just_pressed(Action.DEBUG):
+        if self.app.input.just_pressed(Action.DEBUG) and self.app.debug_enabled:
             self.level.toggle_debug()
         if self.app.input.just_pressed(Action.INTERACT):
             self._talk()
+        if self.app.input.just_pressed(Action.ATTACK) and not self.app.settings.seen_controls_hint:
+            self._dismiss_hint()
 
     def _talk(self) -> None:
         """Open a conversation with the NPC the player is standing near."""
@@ -158,17 +163,47 @@ class GameplayScene(Scene):
         self.save_now()
 
     def update(self, dt: float) -> None:
-        """Advance the level and the autosave timer."""
-        self.level.update(dt)
-        if self.level.player.health > 0:
+        """Advance the level and the autosave timer. Hit-stop freezes motion."""
+        self.level.reduce_flashing = self.app.settings.reduce_flashing
+        self.level.allow_shake = self.app.settings.screen_shake
+        step = 0.0 if self.level.hit_stop > 0 else dt
+        if self.level.hit_stop > 0:
+            self.level.hit_stop -= 1
+        self.level.update(step)
+        if step > 0 and self.level.player.health > 0:
             self.autosave_tick(dt)
+            if not self.app.settings.seen_controls_hint:
+                self._hint_time += dt
+                if self._hint_time > 8:
+                    self._dismiss_hint()
 
     def draw(self, surface: pygame.Surface) -> None:
         """Draw the world, the HUD, then the debug markers when they are on."""
         self.level.draw(surface)
         self.hud.draw(surface, self.level.player, self.level.living_uniques())
-        if self.level.debug_visible:
-            self.level.draw_debug(surface)
+        if not self.app.settings.seen_controls_hint:
+            self._draw_hint(surface)
+        if self.level.debug_visible and self.app.debug_enabled:
+            self.level.draw_debug(surface, self.app.fps_value, self.app.frame_ms)
+
+    def _dismiss_hint(self) -> None:
+        self.app.settings.seen_controls_hint = True
+        self.app.apply_settings(self.app.settings)
+
+    def _draw_hint(self, surface: pygame.Surface) -> None:
+        from game.ui import theme
+
+        if self.app.input.device == "gamepad":
+            text = "Stick moves    A attacks    X magic    Start pauses"
+        else:
+            text = "WASD moves    Space attacks    Ctrl magic    Esc pauses"
+        font = self.app.assets.font(theme.FONT_NAME, theme.FONT_SMALL)
+        label = font.render(text, True, theme.TEXT)
+        panel = label.get_rect(center=(surface.get_width() // 2, surface.get_height() - 120))
+        panel.inflate_ip(24, 16)
+        pygame.draw.rect(surface, theme.PANEL, panel)
+        pygame.draw.rect(surface, theme.PANEL_EDGE, panel, 2)
+        surface.blit(label, label.get_rect(center=panel.center))
 
     def _new_level(self) -> Level:
         level = Level(

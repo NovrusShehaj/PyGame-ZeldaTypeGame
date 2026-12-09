@@ -1,19 +1,22 @@
-"""The title screen: New Game, Continue (when a save exists) and Quit."""
+"""The title screen: New Game, Continue, Settings, Credits and Quit."""
 
 import pygame
 
-from game.config import GAME_TITLE
+from game.config import GAME_TITLE, HEIGHT, WIDTH
 from game.input import Action
+from game.paths import asset
 from game.save import Progress, load_save
 from game.scenes.base import Scene, SceneHost
+from game.scenes.fade import FadeTransition
 from game.ui import theme
 
 
 class TitleScene(Scene):
-    """Offers New Game, Continue and Quit.
+    """Offers New Game, Continue, Settings, Credits and Quit.
 
     ``Continue`` only appears when a readable save file exists. If the save is
-    corrupt, a one-line notice says so and the player starts fresh.
+    corrupt, a one-line notice says so and the player starts fresh. Music plays
+    and a slice of the world sits behind the menu.
     """
 
     blocks_update = True
@@ -28,8 +31,12 @@ class TitleScene(Scene):
         self.choices = ["New Game"]
         if self.progress is not None:
             self.choices.append("Continue")
-        self.choices.append("Quit")
+        self.choices.extend(["Settings", "Credits", "Quit"])
         self.index = 1 if self.progress is not None else 0
+
+    def on_enter(self) -> None:
+        """Start the music when the title becomes visible."""
+        self.app.audio.play_music()
 
     def apply_input(self) -> None:
         """Move between the choices and confirm the highlighted one."""
@@ -45,11 +52,25 @@ class TitleScene(Scene):
         if label == "Quit":
             self.app.quit()
             return
+        if label == "Settings":
+            from game.scenes.settings_menu import SettingsScene
+
+            self.app.scenes.push(SettingsScene(self.app))
+            return
+        if label == "Credits":
+            from game.scenes.credits import CreditsScene
+
+            self.app.scenes.push(CreditsScene(self.app))
+            return
+        progress = self.progress if label == "Continue" else None
+        self.app.scenes.push(FadeTransition(self.app, lambda: self._swap_in(progress)))
+
+    def _swap_in(self, progress: Progress | None) -> None:
+        """Replace the title with gameplay while the fade stays on top."""
+        fade = self.app.scenes.pop()
         self.app.scenes.pop()
-        if label == "Continue" and self.progress is not None:
-            self._start(self.progress)
-        else:
-            self._start(None)
+        self._start(progress)
+        self.app.scenes.push(fade)
 
     def _start(self, progress: Progress | None) -> None:
         """Replace this scene with gameplay, restoring ``progress`` when given."""
@@ -77,8 +98,8 @@ class TitleScene(Scene):
             self.notice = str(error)
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Draw the title, the choices and any notice."""
-        surface.fill(theme.PANEL)
+        """Draw the world behind the title, then the choices and any notice."""
+        self._background(surface)
         width = surface.get_width()
         title = self.font.render(GAME_TITLE, True, theme.HIGHLIGHT)
         surface.blit(title, title.get_rect(center=(width // 2, 200)))
@@ -93,3 +114,11 @@ class TitleScene(Scene):
         if self.notice:
             note = self.small.render(self.notice, True, theme.HEALTH)
             surface.blit(note, note.get_rect(center=(width // 2, surface.get_height() - 44)))
+
+    def _background(self, surface: pygame.Surface) -> None:
+        ground = self.app.assets.ground(asset("assets", "maps", "overworld", "ground.png"))
+        view = pygame.Rect(0, 0, min(WIDTH, ground.get_width()), min(HEIGHT, ground.get_height()))
+        surface.blit(ground, (0, 0), view)
+        shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        shade.fill((8, 10, 18, 170))
+        surface.blit(shade, (0, 0))

@@ -8,7 +8,7 @@ import pygame
 
 from game.assets import AssetManager
 from game.audio import AudioManager
-from game.config import TILESIZE
+from game.config import HEAVY_HIT, HIT_STOP_FRAMES, TILESIZE
 from game.data import DataError, GameData
 from game.debug import debug
 from game.entities.enemy import Enemy
@@ -70,6 +70,9 @@ class Level:
         self.current_attack: Weapon | None = None
         self.debug_visible = False
         self.player_dead = False
+        self.hit_stop = 0
+        self.reduce_flashing = False
+        self.allow_shake = True
         assets.preload_level(data.weapons)
         self.particles = AnimationPlayer(assets, self.visible)
         self.tilemap = TileMap(area, TILESIZE)
@@ -216,6 +219,8 @@ class Level:
 
     def update(self, dt: float) -> None:
         """Advance sprites, then resolve weapon hits and enemy attacks."""
+        self._apply_feel()
+        self.visible.follow(self.player, dt)
         self.visible.update(dt)
         self._resolve_attacks()
         self._resolve_enemy_attacks()
@@ -233,20 +238,46 @@ class Level:
         """Draw the world. The HUD and debug text are drawn by the scene."""
         self.visible.custom_draw(self.player, surface)
 
-    def draw_debug(self, surface: pygame.Surface) -> None:
-        """Draw the status line and a coloured marker on every spawn."""
+    def draw_debug(self, surface: pygame.Surface, fps: float = 0, frame_ms: float = 0) -> None:
+        """Draw FPS, entity count, status, spawn markers and hitbox outlines."""
         counts = Counter(spawn.tile_id for spawn in self.spawns)
-        parts = [self.player.status]
+        lines = [
+            f"FPS {fps:.0f}   {frame_ms:.1f} ms",
+            f"entities {len(self.visible)}",
+            self.player.status,
+        ]
         for tile_id, name in theme.SPAWN_NAMES.items():
             if tile_id == self.data.player.spawn_id:
                 continue
-            parts.append(f"{tile_id} {name} {counts[tile_id]}")
-        debug("  ".join(parts))
+            lines.append(f"{tile_id} {name} {counts[tile_id]}")
+        for index, line in enumerate(lines):
+            debug(line, y=8 + index * 22, surface=surface)
+        self._draw_hitboxes(surface)
         for marker in self.spawns:
             color = theme.SPAWN_COLORS.get(marker.tile_id, theme.TEXT)
             pixel = pygame.Vector2(marker.pixel[0] + TILESIZE / 2, marker.pixel[1] + 8)
             point = pixel - self.visible.offset
             pygame.draw.rect(surface, color, pygame.Rect(point.x, point.y, 12, 12))
+
+    def _draw_hitboxes(self, surface: pygame.Surface) -> None:
+        for sprite in self.visible.sprites():
+            hitbox = getattr(sprite, "hitbox", None)
+            if hitbox is None:
+                continue
+            rect = hitbox.move(-int(self.visible.offset.x), -int(self.visible.offset.y))
+            pygame.draw.rect(surface, (80, 220, 120), rect, 1)
+
+    def _feel(self, damage: float) -> None:
+        if damage < HEAVY_HIT:
+            return
+        self.hit_stop = HIT_STOP_FRAMES
+        self.visible.shake(12)
+
+    def _apply_feel(self) -> None:
+        self.visible.allow_shake = self.allow_shake
+        for sprite in self.visible.sprites():
+            if hasattr(sprite, "reduce_flashing"):
+                sprite.reduce_flashing = self.reduce_flashing
 
     def _resolve_attacks(self) -> None:
         for attack in list(self.attacks):
@@ -282,11 +313,13 @@ class Level:
                 self.particles.spawn(enemy.stats.attack_type, self.player.hitbox.center)
                 self.audio.play(enemy.stats.attack_sound)
                 self.audio.play("hit")
+                self._feel(enemy.stats.damage)
 
     def _damage_enemy(self, enemy: Enemy, damage: float) -> None:
         if not enemy.take_hit(damage, self.player):
             return
         self.audio.play("hit")
+        self._feel(damage)
         if enemy.health <= 0:
             self.particles.spawn(enemy.stats.death_effect, enemy.hitbox.center)
             self.player.gain_exp(enemy.stats.exp)

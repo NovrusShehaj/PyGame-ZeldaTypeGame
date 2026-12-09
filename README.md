@@ -97,8 +97,8 @@ python -m game        # after installation
 game                  # the console script
 ```
 
-The game opens a 1280 × 720 window at 60 FPS. Press `Esc` on the title screen's Quit
-entry, or close the window, to leave the game.
+The game draws at 1280 × 720 and scales that picture to the window. `python -m game --debug`
+turns on the F3 overlay. Press Quit on the title screen, or close the window, to leave.
 
 ---
 
@@ -113,12 +113,14 @@ entry, or close the window, to leave the game.
 | Next spell | `E` | Right bumper |
 | Talk / interact | `F` | |
 | Upgrade menu | `Tab` or `M` | Y |
-| Debug overlay | `F3` | |
-| Pause / quit | `Esc` | Start |
+| Debug overlay | `F3` with `--debug` | |
+| Pause | `Esc` | Start |
 | Confirm | `Enter` | A |
 
-`Esc` quits immediately. This is temporary until the pause menu is built. Key bindings
-can be changed in `settings.json`; see [Save Data and Settings](#save-data-and-settings).
+The title screen has New Game, Continue, Settings, Credits and Quit. Settings changes
+volumes, the window, screen shake, flashing and the controls. A binding already used
+by another action is rejected. Pause freezes the game. Key bindings are also stored
+in `settings.json`.
 
 ---
 
@@ -266,16 +268,11 @@ a message naming the file and the key.
 
 ## Known Limitations
 
-1. **No pause menu.** `Esc` quits immediately.
-2. **No title-screen settings or credits entries.** Settings can be edited in
-   `settings.json`; the credits roll at the end of the game.
-3. **The camera is not clamped** to the map edges, so black space appears near the
-   world border.
-4. **The Warden and the Elders reuse existing monster art.** Original boss art is
-   planned for the polish phase.
-5. **Eight sound effects are attributed but not hash-verified.** See note 1 in
+1. **The Warden and the Elders reuse existing monster art.** Original boss art is
+   still to come.
+2. **Eight sound effects are attributed but not hash-verified.** See note 1 in
    [CREDITS.md](CREDITS.md).
-6. **No packaged builds yet.** The game runs from source. Desktop builds are planned
+3. **No packaged builds yet.** The game runs from source. Desktop builds are planned
    for the release phase.
 
 ---

@@ -1,5 +1,8 @@
 """Music and sound effects. A missing audio device becomes silence."""
 
+import random
+from pathlib import Path
+
 import pygame
 
 from game.assets import AssetManager
@@ -34,12 +37,32 @@ class AudioManager:
             self.silent = True
 
     def play(self, name: str) -> None:
-        """Play the named effect. Unknown names and silence do nothing."""
+        """Play one variant of the named effect. Unknown names and silence do nothing."""
         if self.silent or name not in self.settings.files or name == "music":
             return
-        sound = self.assets.sound(self.settings.files[name])
-        sound.set_volume(self.master * self.sfx_volume)
+        chosen = random.choice(self.variants(name))
+        sound = self.assets.sound(chosen)
+        sound.set_volume(self.master * self.sfx_volume * random.uniform(0.92, 1.0))
         sound.play()
+
+    def variants(self, name: str) -> tuple[str, ...]:
+        """Relative paths that count as variants of ``name``.
+
+        A file ``sword_2.wav`` next to ``sword.wav`` is a second sword swing.
+        """
+        relative = self.settings.files[name]
+        path = Path(asset("assets", "audio", relative))
+        matches = sorted(
+            file
+            for file in path.parent.glob(f"{path.stem}*.wav")
+            if file.is_file() and (file.stem == path.stem or file.stem.startswith(f"{path.stem}_"))
+        )
+        if not matches:
+            return (relative,)
+        parent = Path(relative).parent
+        return tuple(
+            file.name if parent == Path() else (parent / file.name).as_posix() for file in matches
+        )
 
 
 def _mixer_ready() -> bool:

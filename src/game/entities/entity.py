@@ -55,6 +55,8 @@ class Entity(pygame.sprite.Sprite):
         self.animations: dict[str, Sequence[pygame.Surface]] = {}
         self.obstacle_sprites: pygame.sprite.Group = pygame.sprite.Group()
         self.invincible = False
+        self.flash_s = 0.0
+        self.reduce_flashing = False
         self.image = pygame.Surface((1, 1), pygame.SRCALPHA)
         self.rect = self.image.get_rect()
         self.hitbox = self.rect.copy()
@@ -115,15 +117,29 @@ class Entity(pygame.sprite.Sprite):
             self.frame_index = 0
         self.image = frames[int(self.frame_index)]
         self.rect = self.image.get_rect(center=self.hitbox.center)
+        self._apply_flash(dt)
         self.flicker()
+
+    def _apply_flash(self, dt: float) -> None:
+        if self.flash_s <= 0 or self.image is None:
+            return
+        self.flash_s = max(0.0, self.flash_s - dt)
+        if self.reduce_flashing:
+            return
+        flashed = self.image.copy()
+        flashed.fill((255, 255, 255), special_flags=pygame.BLEND_RGB_ADD)
+        self.image = flashed
 
     def flicker(self) -> None:
         """Pulse a copy of the image while ``invincible`` is set. Shared frames stay untouched."""
-        if not self.invincible:
+        if not self.invincible or self.image is None:
+            return
+        if self.reduce_flashing:
+            dimmed = self.image.copy()
+            dimmed.set_alpha(160)
+            self.image = dimmed
             return
         visible = math.sin(pygame.time.get_ticks() / 60) >= 0
-        image = self.image
-        assert image is not None
-        flickered = image.copy()
+        flickered = self.image.copy()
         flickered.set_alpha(255 if visible else 0)
         self.image = flickered

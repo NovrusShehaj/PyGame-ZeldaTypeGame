@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping, Sequence
 import pygame
 
 from game.assets import AssetManager
+from game.config import ATTACK_RECOVERY_MS, ATTACK_WINDUP_MS
 from game.data import PLAYER_ANIMATION_FOLDERS, PlayerStats, SpellStats, WeaponStats
 from game.entities.entity import Action, Entity, Facing
 from game.entities.vitals import STAT_NAMES, Vitals
@@ -59,6 +60,9 @@ class Player(Entity):
         self.cast_spell = cast_spell
 
         self.attacking = False
+        self._spawn_weapon = False
+        self._weapon_shown = False
+        self._swing_ms = 0.0
         self.attack_duration_ms = stats.attack_ms
         self.attack_cooldown = Cooldown(stats.attack_ms)
         self.switch_cooldown = Cooldown(stats.switch_ms)
@@ -114,7 +118,7 @@ class Player(Entity):
             return
         self.speed = self.vitals.speed.value
         self._read_input()
-        self._update_cooldowns()
+        self._update_cooldowns(dt)
         self._update_action()
         self.animate(dt)
         self.move(dt)
@@ -137,6 +141,7 @@ class Player(Entity):
             return False
         self.vitals.health.current = max(0, self.vitals.health.current - amount)
         self.invincible = True
+        self.flash_s = 0.08
         self.hurt.start(self.stats.iframe_ms)
         return True
 
@@ -169,13 +174,14 @@ class Player(Entity):
 
         if self.controls.just_pressed(InputAction.ATTACK):
             weapon = self.weapons[self.weapon]
+            self._spawn_weapon = True
             self._begin_attack(self.stats.attack_ms + weapon.cooldown_ms)
-            self.create_attack()
 
         if self.controls.just_pressed(InputAction.MAGIC):
             spell = self.spells[self.spell]
             if self.energy >= spell.cost:
                 self.vitals.energy.current -= spell.cost
+                self._spawn_weapon = False
                 self._begin_attack(self.stats.attack_ms)
                 self.cast_spell(self.spell)
 
@@ -192,10 +198,22 @@ class Player(Entity):
     def _begin_attack(self, duration_ms: int) -> None:
         self.attacking = True
         self.attack_duration_ms = duration_ms
+        self._swing_ms = 0.0
+        self._weapon_shown = False
         self.attack_cooldown.start(duration_ms)
 
-    def _update_cooldowns(self) -> None:
-        if self.attacking and self.attack_cooldown.ready:
+    def _update_cooldowns(self, dt: float) -> None:
+        if not self.attacking:
+            return
+        self._swing_ms += dt * 1000
+        if self._spawn_weapon and not self._weapon_shown and self._swing_ms >= ATTACK_WINDUP_MS:
+            self.create_attack()
+            self._weapon_shown = True
+        recovery_at = self.attack_duration_ms - ATTACK_RECOVERY_MS
+        if self._weapon_shown and self._swing_ms >= recovery_at:
+            self.destroy_attack()
+            self._weapon_shown = False
+        if self.attack_cooldown.ready:
             self.attacking = False
             self.destroy_attack()
 

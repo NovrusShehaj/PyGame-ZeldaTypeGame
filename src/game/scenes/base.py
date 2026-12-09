@@ -9,6 +9,7 @@ from game.assets import AssetManager
 from game.audio import AudioManager
 from game.data import GameData
 from game.input import Input
+from game.settings import Settings
 
 
 class SceneHost(Protocol):
@@ -18,10 +19,17 @@ class SceneHost(Protocol):
     assets: AssetManager
     data: GameData
     audio: AudioManager
+    settings: Settings
     scenes: "SceneManager"
+    debug_enabled: bool
+    fps_value: float
+    frame_ms: float
 
     def quit(self) -> None:
         """Stop the main loop."""
+
+    def apply_settings(self, settings: Settings) -> None:
+        """Apply and save ``settings``."""
 
 
 class Scene:
@@ -92,6 +100,11 @@ class SceneManager:
 
     def __len__(self) -> int:
         return len(self._stack)
+
+    @property
+    def stack(self) -> tuple[Scene, ...]:
+        """The scenes from bottom to top."""
+        return tuple(self._stack)
 
     def update(self, dt: float) -> None:
         """Update from the highest scene that blocks updates through the top."""

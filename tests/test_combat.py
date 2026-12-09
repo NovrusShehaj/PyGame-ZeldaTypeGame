@@ -43,6 +43,8 @@ def test_weapon_hit_damages_enemy_once_per_swing(game, fake_keys):
     fake_keys.press(pygame.K_SPACE)
     game.step()
     fake_keys.release(pygame.K_SPACE)
+    for _ in range(12):
+        game.step()
     assert enemy.health < before
     damaged = enemy.health
     game.step()
@@ -60,6 +62,9 @@ def test_killing_an_enemy_grants_exp_and_removes_it(game, fake_keys):
     fake_keys.release(pygame.K_RIGHT)
     fake_keys.press(pygame.K_SPACE)
     game.step()
+    fake_keys.release(pygame.K_SPACE)
+    for _ in range(12):
+        game.step()
     assert player.exp == enemy.stats.exp
     assert enemy not in game.level.enemies
 
@@ -72,6 +77,9 @@ def test_grass_is_cut_into_a_leaf(game, fake_keys):
     grass.hitbox = game.level.player.hitbox.inflate(400, 400)
     fake_keys.press(pygame.K_SPACE)
     game.step()
+    fake_keys.release(pygame.K_SPACE)
+    for _ in range(12):
+        game.step()
     assert not grass.alive()
     assert any(isinstance(sprite, ParticleEffect) for sprite in game.level.visible)
 
@@ -157,7 +165,7 @@ def test_upgrade_spends_exp_and_caps_the_stat(game, fake_keys):
     game.step()
     assert player.attack_power == attack + player.stats.attack.step
     assert player.exp < 500
-    fake_keys.press(pygame.K_ESCAPE)
+    fake_keys.press(pygame.K_TAB)
     game.step()
     assert game.scenes.top is game.scenes._stack[0]
 

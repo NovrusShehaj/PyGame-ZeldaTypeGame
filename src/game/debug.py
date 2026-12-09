@@ -12,9 +12,14 @@ def _get_font() -> pygame.font.Font:
     return pygame.font.Font(None, 30)
 
 
-def debug(info: object, y: int = 10, x: int = 10) -> None:
-    """Draw ``info`` on the current display surface."""
-    display_surface = pygame.display.get_surface()
+def debug(
+    info: object,
+    y: int = 10,
+    x: int = 10,
+    surface: pygame.Surface | None = None,
+) -> None:
+    """Draw ``info`` on ``surface``, or on the display when no surface is given."""
+    display_surface = surface if surface is not None else pygame.display.get_surface()
     if display_surface is None:
         return
     debug_surf = _get_font().render(str(info), True, COLOR_DEBUG_TEXT)

@@ -42,7 +42,12 @@ class UpgradeScene(Scene):
     def apply_input(self) -> None:
         """Move the selection, buy the selected stat, or close the menu."""
         controls = self.app.input
-        if controls.just_pressed(Action.UPGRADE) or controls.just_pressed(Action.PAUSE):
+        if controls.just_pressed(Action.PAUSE):
+            from game.scenes.pause import PauseScene
+
+            self.app.scenes.push(PauseScene(self.app))
+            return
+        if controls.just_pressed(Action.UPGRADE) or controls.just_pressed(Action.BACK):
             self.app.scenes.pop()
             return
         if controls.just_pressed(Action.MOVE_LEFT):

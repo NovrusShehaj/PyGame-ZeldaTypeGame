@@ -8,6 +8,7 @@ import pytest
 
 from game.app import App
 from game.config import FPS, HEIGHT, WIDTH
+from game.scenes.gameplay import GameplayScene
 
 
 class FakeKeys:
@@ -68,12 +69,15 @@ def game(display, fake_keys, fake_clock, tmp_path, monkeypatch):
     """An app whose new game has just started, saving into a throwaway directory."""
     monkeypatch.setattr("game.save.save_dir", lambda: tmp_path)
     monkeypatch.setattr("game.settings.save_dir", lambda: tmp_path)
-    app = App()
+    app = App(debug=True)
     app.clock = fake_clock
-    # The app opens on the title screen; confirm "New Game" to reach gameplay.
+    # The app opens on the title screen; confirm "New Game" and wait out the fade.
     fake_keys.press(pygame.K_RETURN)
     app.step()
     fake_keys.release(pygame.K_RETURN)
-    # Let go of the key and settle a frame so no confirm edge leaks into the test.
+    for _ in range(80):
+        if isinstance(app.scenes.top, GameplayScene):
+            break
+        app.step()
     app.step()
     return app

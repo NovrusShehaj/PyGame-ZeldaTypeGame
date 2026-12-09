@@ -168,14 +168,6 @@ class Input:
     def _key_down(self, keys: pygame.key.ScancodeWrapper, code: int) -> bool:
         return bool(keys[code]) or code in self._event_keys
 
-    def _gamepad_actions(self) -> set[Action]:
-        actions: set[Action] = set()
-        for joystick in self._joysticks:
-            self._poll_stick(joystick, actions)
-            self._poll_hat(joystick, actions)
-            self._poll_buttons(joystick, actions)
-        return actions
-
     def _poll_stick(self, joystick: pygame.joystick.JoystickType, actions: set[Action]) -> None:
         if joystick.get_numaxes() < 2:
             return
@@ -211,6 +203,24 @@ class Input:
                 self.device = "gamepad"
 
     def _refresh_joysticks(self) -> None:
-        self._joysticks = [
-            pygame.joystick.Joystick(index) for index in range(pygame.joystick.get_count())
-        ]
+        """Rebuild the joystick list. A controller that fails is dropped quietly."""
+        joysticks: list[pygame.joystick.JoystickType] = []
+        for index in range(pygame.joystick.get_count()):
+            try:
+                joysticks.append(pygame.joystick.Joystick(index))
+            except pygame.error:
+                continue
+        self._joysticks = joysticks
+
+    def _gamepad_actions(self) -> set[Action]:
+        actions: set[Action] = set()
+        for joystick in list(self._joysticks):
+            try:
+                self._poll_stick(joystick, actions)
+                self._poll_hat(joystick, actions)
+                self._poll_buttons(joystick, actions)
+            except pygame.error:
+                # The controller disappeared mid-frame; drop it and carry on.
+                if joystick in self._joysticks:
+                    self._joysticks.remove(joystick)
+        return actions

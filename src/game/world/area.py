@@ -97,10 +97,10 @@ class Area:
 
 
 LAYER_FILENAMES = {
-    "floor_blocks": "map_FloorBlocks.csv",
-    "grass": "map_Grass.csv",
-    "objects": "map_Objects.csv",
-    "entities": "map_Entities.csv",
+    "floor_blocks": "map_floorblocks.csv",
+    "grass": "map_grass.csv",
+    "objects": "map_objects.csv",
+    "entities": "map_entities.csv",
 }
 
 

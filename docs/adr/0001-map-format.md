@@ -25,11 +25,11 @@ under `assets/maps/<area-id>/` holding:
 | File | Required | Purpose |
 |---|---|---|
 | `area.toml` | yes | Size, display name, ground image, spawn points, transitions, doors and NPCs |
-| `map_FloorBlocks.csv` | yes | Solid cells |
-| `map_Objects.csv` | yes | Object cells (ID selects the image and hitbox rule) |
-| `map_Grass.csv` | no | Cuttable grass |
-| `map_Entities.csv` | no | Enemy spawn markers |
-| `map_Floor.csv`, `map_Details.csv` | no | Authoring source only. Not read at runtime |
+| `map_floorblocks.csv` | yes | Solid cells |
+| `map_objects.csv` | yes | Object cells (ID selects the image and hitbox rule) |
+| `map_grass.csv` | no | Cuttable grass |
+| `map_entities.csv` | no | Enemy spawn markers |
+| `map_floor.csv`, `map_details.csv` | no | Authoring source only. Not read at runtime |
 
 `TileMap` validates every layer it loads against the size declared in `area.toml`, so an
 area can be any size.
@@ -50,18 +50,24 @@ polygon collision or tile animations.
 
 ## Floor and Details layers
 
-The overworld's `map_Floor.csv` is the source data for the pre-rendered
-`ground.png` (116 distinct tile IDs), and `map_Details.csv` is 96% empty cells. Neither is
+The overworld's `map_floor.csv` is the source data for the pre-rendered
+`ground.png` (116 distinct tile IDs), and `map_details.csv` is 96% empty cells. Neither is
 read at runtime: the level blits the ground image directly.
 
 Both layers are therefore **retired from runtime**. They are optional per area and kept in
 the overworld folder as authoring source. New areas ship a ground image generated from the
-`Floor.png` tileset by `tools/build_ground.py`, so the art stays CC0 and reproducible.
+`floor.png` tileset by `tools/build_ground.py`, so the art stays CC0 and reproducible.
 
 ## Consequences
 
 - An area's size lives in one place (`area.toml`) and is validated against every layer.
 - Transitions, doors and NPCs are data, not code, and are checked when the game starts.
 - Adding an area means adding a folder; no engine change is needed.
-- The overworld's `map_Floor.csv` and `map_Details.csv` are no longer loaded. A bad export
+- The overworld's `map_floor.csv` and `map_details.csv` are no longer loaded. A bad export
   of either will not be caught at startup, which is acceptable because nothing reads them.
+
+## Update (P5-02, 2026-12-09)
+
+Every shipped file under `assets/` and `data/` is now lowercase (`map_floorblocks.csv`
+and friends), enforced by an asset-integrity test. Lowercase names avoid case-mismatch
+bugs when archives or Windows move files between machines.

@@ -1,5 +1,5 @@
 # The Verdant Reach: the overworld. See docs/adr/0001-map-format.md.
-# map_Floor.csv and map_Details.csv are authoring source for ground.png and are not loaded.
+# map_floor.csv and map_details.csv are authoring source for ground.png and are not loaded.
 
 id = "overworld"
 name = "The Verdant Reach"

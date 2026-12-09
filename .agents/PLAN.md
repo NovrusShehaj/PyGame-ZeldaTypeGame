@@ -469,20 +469,33 @@ Effort sizes (solo developer or agent): **S** ≤ ½ day · **M** 1–2 days · 
 
 ### Phase 5: Quality Engineering (→ Release Candidate)
 
-- [ ] **P5-01 Unit tests** (M): natural-sort loader, CSV/TMX parsing, `Cooldown`, damage formula, knockback, upgrade costs, energy regen, save round-trip and migrations, settings defaults, input mapping. Target ≥ 70% coverage of non-rendering modules.
-- [ ] **P5-02 Asset integrity tests** (S): every path in `data/*.toml` exists; every animation folder is non-empty; every object ID used in the map has an image; all map layers share dimensions; filenames are lowercase.
-- [ ] **P5-03 Headless integration tests** (M): scripted-input playthroughs with a seeded RNG (kill an enemy and gain EXP; die and see game over; pause and resume; save, reload and get the same state; scene transitions).
-- [ ] **P5-04 Visual regression (optional)** (S): golden screenshots of the title, HUD and gameplay with a fixed seed, compared with a tolerance.
-- [ ] **P5-05 Performance** (M)
+- [x] **P5-01 Unit tests** (M): natural-sort loader, CSV/TMX parsing, `Cooldown`, damage formula, knockback, upgrade costs, energy regen, save round-trip and migrations, settings defaults, input mapping. Target ≥ 70% coverage of non-rendering modules.
+- [x] **P5-02 Asset integrity tests** (S): every path in `data/*.toml` exists; every animation folder is non-empty; every object ID used in the map has an image; all map layers share dimensions; filenames are lowercase.
+- [x] **P5-03 Headless integration tests** (M): scripted-input playthroughs with a seeded RNG (kill an enemy and gain EXP; die and see game over; pause and resume; save, reload and get the same state; scene transitions).
+- [x] **P5-04 Visual regression (optional)** (S): golden screenshots of the title, HUD and gameplay with a fixed seed, compared with a tolerance.
+- [x] **P5-05 Performance** (M)
   - Viewport culling in the camera draw (only blit sprites that intersect the screen rect).
   - Spatial grid for static obstacles (they never move: bucket by tile), so collision checks touch about 9 cells instead of 416 sprites.
   - Sort only what needs sorting; cache static sprite order.
   - `tools/profile.py` runs a scripted heavy scene under cProfile.
   - Budget: ≤ 8 ms per frame with all 35 enemies awake plus particles. Add a perf regression check in CI as a warning, not a failure.
-- [ ] **P5-06 Logging & crash handling** (S): `logging` to a rotating file in the user log dir. A top-level `sys.excepthook` writes `crash-<timestamp>.log` with the version, OS and traceback, then shows a friendly message. No bare `print()`.
-- [ ] **P5-07 Robust error handling** (S): a missing asset raises a clear `AssetError(path)` at startup (fail fast in dev; in release, log it and show a message); audio and gamepad failures degrade gracefully.
-- [ ] **P5-08 Determinism** (S): one seeded `random.Random` passed to grass variants, AI jitter and drops. `--seed` CLI flag.
-- [ ] **P5-09 Contributor docs** (S): `CONTRIBUTING.md` (setup, conventions, task IDs), PR template, issue templates (bug with crash log, feature).
+- [x] **P5-06 Logging & crash handling** (S): `logging` to a rotating file in the user log dir. A top-level `sys.excepthook` writes `crash-<timestamp>.log` with the version, OS and traceback, then shows a friendly message. No bare `print()`.
+- [x] **P5-07 Robust error handling** (S): a missing asset raises a clear `AssetError(path)` at startup (fail fast in dev; in release, log it and show a message); audio and gamepad failures degrade gracefully.
+- [x] **P5-08 Determinism** (S): one seeded `random.Random` passed to grass variants, AI jitter and drops. `--seed` CLI flag.
+- [x] **P5-09 Contributor docs** (S): `CONTRIBUTING.md` (setup, conventions, task IDs), PR template, issue templates (bug with crash log, feature).
+
+**Phase 5 audit notes:**
+
+- `P5-01`: the suite went from 159 to 238 tests. Non-rendering coverage is 93.6% (3,080 of 3,292 statements), enforced by `tools/coverage_gate.py --min 70` in a CI job. The gate counts scenes (they hold real logic) and excludes only `ui/`, `fx/`, `present.py` and `debug.py`, whose job is pixels and which the golden screenshots cover. The lowest module is `logs.py` at 79%; `settings_menu.py` rose from 40% to 95% once its capture flow was driven through real key events.
+- `P5-02`: this task forced a real change. "Filenames are lowercase" did not hold: the runtime layers were `map_FloorBlocks.csv` and friends, `Floor.png`, and the font licence. All 17 were renamed with `git mv` and every reference updated (loader, ADR, README, CREDITS, tools, tests). The integrity test also checks spawn markers, cross-area links and that object ids resolve to a graphic.
+- `P5-02` also found two things worth recording: `raccoon` (392) is defined in `enemies.toml` but no map places it, because Phase 3 turned its two spawns into the unique Elders. It is kept deliberately as the measured mini-boss in `docs/balance.md` and the Elders' art source, so the test asserts it is the *only* unplaced archetype rather than deleting it.
+- `P5-03`: the playthrough tests drive `App.step`. One real behaviour surfaced while writing them: a `KEYDOWN` posted in the same event pump as the previous `KEYUP` is not a new press edge, so a "mash" has to release and step before pressing again. That is correct for a human but easy to get wrong in a test helper; it is documented in the helper.
+- `P5-04`: three goldens (`title`, `gameplay`, `pause`) at a fixed seed and frozen clock, compared with a per-channel tolerance of 32 and a 3% differing-pixel allowance. Writing them immediately caught a UX bug: a fresh install showed a red "no save" notice on the title, because `load_save` returned a reason string for "file absent". Absence is now `(None, "")`; only a corrupt file reports. Regenerate with `python tools/visual.py --update`.
+- `P5-05`: measured 3.69 ms → 2.18 ms average in the all-monsters-awake scene (41% faster), well inside the 8 ms budget. The camera caches the sorted static tiles and merges them with the movers each frame instead of re-sorting everything, and skips sprites outside the view. `ObstacleGrid` buckets obstacles by tile so `Entity.collide` checks the handful under the hitbox rather than all 416. CI runs `tools/profile.py --check`, which prints `WARN` over budget but exits 0; it no longer uses `continue-on-error`, so a crash still fails the job.
+- `P5-06`: `pygame-ce` has no `pygame.messagebox`, so the "friendly message" is drawn onto the window (skipped for the dummy driver) with a stderr fallback. A test walks the package's AST and fails on any bare `print()` except that one deliberate stderr line.
+- `P5-07`: `AssetManager.image` and `ground` now wrap `pygame.error` in `AssetError` with the path; previously an unreadable image leaked a raw SDL error during `App()` construction. Gamepad polling catches a controller that vanishes mid-frame and drops it; a failed joystick open is skipped.
+- `P5-08`: `App.rng` is `None` unless `--seed` is passed, so normal play keeps the old module-level behaviour and the existing tests that pin `random` in `level`/`audio`/`camera` still work. With a seed, grass variants, leaf effects, drops, shake and sound variety all draw from it; verified two runs at seed 5 are identical and seed 6 differs.
+- `P5-09`: `CONTRIBUTING.md`, a pull request template with the checkboxes that CI enforces, and bug/feature issue templates. The bug template asks for the crash log by exact per-OS path.
 
 ---
 

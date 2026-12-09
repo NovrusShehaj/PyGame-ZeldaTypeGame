@@ -28,6 +28,7 @@ have sealed its shrine, and face what waits inside.
 - [Configuration](#configuration)
 - [Known Limitations](#known-limitations)
 - [Roadmap](#roadmap)
+- [Testing and Tools](#testing-and-tools)
 - [Contributing](#contributing)
 - [Credits & License](#credits--license)
 
@@ -98,7 +99,8 @@ game                  # the console script
 ```
 
 The game draws at 1280 × 720 and scales that picture to the window. `python -m game --debug`
-turns on the F3 overlay. Press Quit on the title screen, or close the window, to leave.
+turns on the F3 overlay, and `--seed 7` makes grass, drops and sound variety reproducible
+for a bug report. Press Quit on the title screen, or close the window, to leave.
 
 ---
 
@@ -160,14 +162,16 @@ PyGame-ZeldaTypeGame/
 │   ├── data.py               # Loads data/*.toml into validated dataclasses
 │   ├── save.py               # Atomic JSON saves with schema migration
 │   ├── settings.py           # Player settings
+│   ├── logs.py               # Rotating log and crash reports
 │   ├── dialogue.py           # Data-driven conversations
 │   ├── assets.py             # Cached images, animations, sounds and fonts
 │   ├── audio.py              # Music and sound effects
 │   ├── input.py              # Action-based keyboard and gamepad input
 │   ├── timers.py             # Cooldowns with an injectable clock
-│   ├── scenes/               # title, gameplay, upgrade, game over, dialogue, ending, fade
+│   ├── present.py            # Integer-scaled 1280x720 frame onto the window
+│   ├── scenes/               # title, gameplay, pause, settings, credits, upgrade, ...
 │   ├── entities/             # player, enemy, weapon, tile, pickup, vitals
-│   ├── world/                # area, tilemap, level, camera, spawns
+│   ├── world/                # area, tilemap, level, camera, obstacle grid, spawns
 │   ├── fx/                   # particles and magic
 │   └── ui/                   # HUD and theme
 ├── assets/
@@ -177,8 +181,8 @@ PyGame-ZeldaTypeGame/
 │   └── maps/                 # One folder per area: CSV layers, ground image, area.toml
 ├── data/                     # Weapons, magic, enemies, player, keybinds, objects, dialogue
 ├── docs/                     # design.md, balance.md, adr/0001-map-format.md
-├── tests/                    # pytest suite, run headless
-├── tools/                    # screenshot.py, make_icon.py, build_ground.py
+├── tests/                    # pytest suite and golden screenshots
+├── tools/                    # screenshot, make_icon, build_ground, profile, visual, coverage
 ├── pyproject.toml            # Package metadata and tool configuration
 ├── CREDITS.md                # Credits and the asset licensing audit
 └── LICENSE                   # MIT
@@ -226,7 +230,7 @@ recorded in [`docs/adr/0001-map-format.md`](docs/adr/0001-map-format.md).
 | `grove` | 11 × 9 | The Keeper's Grove. The Keeper lives here. |
 | `shrine` | 15 × 13 | The Hollow Shrine. Two guards and the Warden. |
 
-The overworld's `map_Floor.csv` and `map_Details.csv` are authoring source for its
+The overworld's `map_floor.csv` and `map_details.csv` are authoring source for its
 ground image and are not loaded at runtime.
 
 ---
@@ -243,8 +247,15 @@ half-written save. A save from an older schema is migrated on load. A corrupt sa
 renamed to `save.corrupt` and the game starts fresh with a notice on the title screen.
 
 **`settings.json`** holds volumes, fullscreen, window scale, key bindings, and the
-screen shake and show-FPS toggles. Unreadable values fall back to their defaults. Key
-bindings are written as key names, for example `"attack": ["space"]`.
+screen shake, reduce-flashing and show-FPS toggles. Unreadable values fall back to
+their defaults. Key bindings are written as key names, for example
+`"attack": ["space"]`.
+
+**`hollow-shrine.log`** and any `crash-<timestamp>.log` live in the user log
+directory. The runtime log rotates at 1 MB with three backups. An uncaught error
+writes a report with the version, OS and traceback, and the game shows a short
+message naming that file instead of a raw stack dump. In a source checkout (not a
+packaged build) the exception is re-raised instead, so the traceback stays visible.
 
 ---
 
@@ -279,7 +290,7 @@ a message naming the file and the key.
 
 ## Roadmap
 
-The full, phased plan is in [`.agents/PLAN.md`](.agents/PLAN.md). Phases 0 to 3 are
+The full, phased plan is in [`.agents/PLAN.md`](.agents/PLAN.md). Phases 0 to 5 are
 complete:
 
 1. **Foundation** (done): dependencies, asset paths, linting, CI, headless tests.
@@ -288,20 +299,52 @@ complete:
 3. **Core gameplay** (done): combat, monsters, magic, HUD, audio, upgrades.
 4. **Content and persistence** (done): original identity, quest and ending, saving,
    settings, multiple areas, pickups, dialogue.
-5. **Polish**: title, pause and settings menus, camera clamping, game feel,
+5. **Polish** (done): title, pause and settings menus, camera clamping, game feel,
    accessibility.
-6. **Quality**: broader tests, performance work, logging and crash reports.
+6. **Quality** (done): broader tests, asset integrity and visual regression checks,
+   performance work, logging and crash reports.
 7. **Release**: packaged desktop builds, versioning, store pages.
+
+---
+
+## Testing and Tools
+
+The suite runs headless in CI across Linux, Windows and macOS (Python 3.12–3.14).
+
+| Command | What it covers |
+|---|---|
+| `pytest -q` | Unit, integration and scripted-playthrough tests. |
+| `pytest -q --cov=game --cov-report=term-missing` | Coverage. Non-rendering modules sit near 94%, against a 70% target enforced by `tools/coverage_gate.py`. |
+| `python tools/visual.py` | Compares the title, gameplay and pause frames against the committed goldens. `--update` regenerates them. |
+| `python tools/profile.py --check` | Frame time with all 35 monsters awake. Prints `WARN` if the average exceeds 8 ms without failing the build. |
+
+The regression tests cover four things in particular:
+
+- **Asset integrity.** Every path in `data/*.toml` resolves, every leaf animation
+  folder has a frame, every object id used by a map has a graphic, every spawn marker
+  names a known monster, map layers match their `area.toml` size, and every shipped
+  filename is lowercase.
+- **Scripted playthroughs.** Killing a monster grants EXP, dying opens the game-over
+  screen, pause freezes the world, save/reload restores the same state, and walking
+  through a transition changes area.
+- **Determinism.** Two runs with `--seed 7` build the same world; a different seed
+  builds a different one.
+- **Failure paths.** A missing or unreadable asset raises `AssetError` naming the
+  path, a dead audio device goes silent, and a controller that disappears mid-frame
+  is dropped instead of crashing.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and the review checklist.
 
 ---
 
 ## Contributing
 
-1. Fork the repository and create a feature branch.
-2. Install the development dependencies and keep the checks green:
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and task IDs.
+2. Fork the repository and create a feature branch.
+3. Install the development dependencies and keep the checks green:
    `ruff check . && ruff format --check .`, `mypy src` and `pytest -q`.
-3. Keep the game runnable after every change.
-4. Open a pull request describing what changed and how you tested it.
+4. Keep the game runnable after every change.
+5. Open a pull request using the template, describing what changed and how you tested it.
 
 ---
 

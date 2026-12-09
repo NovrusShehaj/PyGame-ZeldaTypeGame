@@ -217,6 +217,7 @@ class GameplayScene(Scene):
             self.travel_to,
             self.mark_defeated,
             self.flags,
+            self.app.rng,
         )
         # The player's resources, upgrades and equipment belong to the session,
         # not the area, so they carry across every area change.

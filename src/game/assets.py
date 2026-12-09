@@ -80,7 +80,10 @@ class AssetManager:
         cached = self._images.get(key)
         if cached is None:
             path = self._graphics_file(key)
-            cached = pygame.image.load(path).convert_alpha()
+            try:
+                cached = pygame.image.load(path).convert_alpha()
+            except pygame.error as error:
+                raise AssetError(str(path)) from error
             self._images[key] = cached
         return cached
 
@@ -125,13 +128,17 @@ class AssetManager:
         """Return a pre-rendered area background, converted once per path.
 
         Ground images are opaque, so they use ``convert`` and are cached by path.
+        A missing or unreadable image raises ``AssetError`` naming the path.
         """
         key = str(path)
         cached = self._grounds.get(key)
         if cached is None:
             if not Path(path).is_file():
                 raise AssetError(key)
-            cached = pygame.image.load(path).convert()
+            try:
+                cached = pygame.image.load(path).convert()
+            except pygame.error as error:
+                raise AssetError(key) from error
             self._grounds[key] = cached
         return cached
 

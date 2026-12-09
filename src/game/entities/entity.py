@@ -1,7 +1,7 @@
 """Shared sprite base: float position, hitbox movement, animation and flicker."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from enum import Enum
 from typing import Protocol, cast
 
@@ -94,7 +94,12 @@ class Entity(pygame.sprite.Sprite):
 
     def collide(self, axis: str) -> None:
         """Push the hitbox out of obstacles along ``horizontal`` or ``vertical``."""
-        for raw in self.obstacle_sprites:
+        obstacles = self.obstacle_sprites
+        near = getattr(obstacles, "near", None)
+        candidates: Iterable[pygame.sprite.Sprite] = (
+            near(self.hitbox) if callable(near) else obstacles
+        )
+        for raw in candidates:
             sprite = cast(_HasHitbox, raw)
             if not sprite.hitbox.colliderect(self.hitbox):
                 continue

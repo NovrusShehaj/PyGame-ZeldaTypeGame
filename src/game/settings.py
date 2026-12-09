@@ -14,6 +14,7 @@ from pathlib import Path
 import pygame
 
 from game.input import DEFAULT_BUTTONS, parse_key
+from game.logs import logger
 from game.save import save_dir
 
 SETTINGS_NAME = "settings.json"
@@ -137,8 +138,9 @@ def load_settings(path: Path | None = None) -> Settings:
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
-            return settings
-    except (OSError, ValueError):
+            raise ValueError("settings are not a JSON object")
+    except (OSError, ValueError) as error:
+        logger.warning("Settings %s unreadable (%s); using defaults", target, error)
         return settings
     return _merge(settings, data)
 

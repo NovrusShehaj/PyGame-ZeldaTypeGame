@@ -70,7 +70,8 @@ def test_has_save(tmp_path):
 def test_missing_save_is_not_an_error(tmp_path):
     loaded, reason = load_save(tmp_path / "nope.json")
     assert loaded is None
-    assert reason == "no save"
+    # A first run has nothing to report, so the title screen shows no notice.
+    assert reason == ""
 
 
 def test_corrupt_save_is_backed_up_and_reported(tmp_path):

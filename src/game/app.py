@@ -1,11 +1,14 @@
 """Window, clock and the scene stack."""
 
+import random
+
 import pygame
 
 from game.assets import AssetManager
 from game.audio import AudioManager
-from game.config import COLOR_BLACK, FPS, GAME_TITLE, HEIGHT, MAX_DT, WIDTH
+from game.config import COLOR_BLACK, FPS, GAME_TITLE, HEIGHT, MAX_DT, START_AREA, WIDTH
 from game.data import GameData, load_game_data
+from game.fx.particles import DIGIT_EFFECTS, LEAF_EFFECTS
 from game.input import Action, Input, parse_key
 from game.paths import asset
 from game.present import present, window_flags
@@ -26,7 +29,7 @@ class App:
     time, capped by ``MAX_DT``.
     """
 
-    def __init__(self, debug: bool = False) -> None:
+    def __init__(self, debug: bool = False, seed: int | None = None) -> None:
         pygame.init()
         # Settings load first: the window, the audio volumes and the key bindings
         # all depend on them.
@@ -34,6 +37,10 @@ class App:
         self.debug_enabled = debug
         self.fps_value = 0.0
         self.frame_ms = 0.0
+        # One generator feeds every random choice in the game (grass variants,
+        # drops, sound variety, camera shake). ``--seed`` sets it; without a
+        # seed the module-level ``random`` functions keep their old behaviour.
+        self.rng: random.Random | None = random.Random(seed) if seed is not None else None
         self.window = pygame.display.set_mode(
             self.window_size(), window_flags(self.settings.fullscreen)
         )
@@ -47,11 +54,25 @@ class App:
         self.dt = 1 / FPS
         self.data: GameData = load_game_data()
         self.assets = AssetManager()
-        self.audio = AudioManager(self.assets, self.data.audio)
+        self.audio = AudioManager(self.assets, self.data.audio, rng=self.rng)
+        self._preflight()
         self.input = Input(self.key_bindings(), self.button_bindings())
         self.apply_volumes()
         self.scenes = SceneManager()
         self.scenes.push(TitleScene(self))
+
+    def _preflight(self) -> None:
+        """Load every asset the first frames need, so broken installs fail fast."""
+        self.assets.preload_level(self.data.weapons)
+        for effect in DIGIT_EFFECTS:
+            self.assets.animation(f"particles/{effect}", digits_only=True)
+        for frames in ("particles/heal/frames", "particles/flame/frames"):
+            self.assets.animation(frames, digits_only=True)
+        for leaf in LEAF_EFFECTS:
+            self.assets.animation(f"particles/{leaf}")
+        for size in (theme.FONT_SMALL, theme.FONT_MEDIUM, theme.FONT_LARGE):
+            self.assets.font(theme.FONT_NAME, size)
+        self.assets.ground(asset("assets", "maps", START_AREA, "ground.png"))
 
     def window_size(self) -> tuple[int, int]:
         """The window size for the current scale setting."""

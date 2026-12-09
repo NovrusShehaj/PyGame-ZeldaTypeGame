@@ -48,7 +48,7 @@ class TileMap:
 
     ``floor_blocks`` and ``objects`` are required; ``grass`` and ``entities`` are
     optional and read as empty when absent. Every layer must match the area's size.
-    The overworld's ``map_Floor.csv`` and ``map_Details.csv`` are authoring source and
+    The overworld's ``map_floor.csv`` and ``map_details.csv`` are authoring source and
     are not loaded (see ``docs/adr/0001-map-format.md``).
     """
 

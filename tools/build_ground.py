@@ -1,4 +1,4 @@
-"""Build a pre-rendered ground image for an area from the ``Floor.png`` tileset.
+"""Build a pre-rendered ground image for an area from the ``floor.png`` tileset.
 
 The overworld ships a hand-painted ``ground.png``. New areas are generated here so
 their art is reproducible and stays inside the CC0 Ninja Adventure tileset.
@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import pygame  # noqa: E402
 
 TILE = 64
-FLOOR_TILESET = ROOT / "assets" / "graphics" / "tilemap" / "Floor.png"
+FLOOR_TILESET = ROOT / "assets" / "graphics" / "tilemap" / "floor.png"
 
 # Dark mossy stone for the outer wall, worn pale stone for the floor.
 DEFAULT_WALL = 371

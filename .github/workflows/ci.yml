@@ -37,3 +37,45 @@ jobs:
         run: mypy src
       - name: Test
         run: pytest -q
+
+  coverage:
+    # P5-01: the non-rendering modules must stay at or above 70%.
+    name: Coverage gate
+    runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Measure coverage
+        run: pytest -q --cov=game --cov-report=json:coverage.json
+      - name: Enforce the target
+        run: python tools/coverage_gate.py coverage.json --min 70
+
+  performance:
+    # P5-05: a heavy scene should fit in 8 ms. Over budget prints WARN and still
+    # exits 0, because shared runners are too noisy to fail on frame time; a
+    # crash still fails the job.
+    name: Frame time
+    runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Profile the all-monsters-awake scene
+        run: python tools/profile.py --frames 120 --check

@@ -1,8 +1,9 @@
 """Build the overworld, run combat and draw the debug spawn markers."""
 
 from collections import Counter
-from collections.abc import Callable
-from random import choice, random
+from collections.abc import Callable, Sequence
+from random import Random, choice, random
+from typing import TypeVar
 
 import pygame
 
@@ -23,6 +24,7 @@ from game.input import Input
 from game.ui import theme
 from game.world.area import Area, Npc
 from game.world.camera import YSortCameraGroup
+from game.world.grid import ObstacleGrid
 from game.world.spawns import find_spawn
 from game.world.tilemap import Spawn, TileMap
 
@@ -32,6 +34,8 @@ _FACING_VECTORS = {
     "down": pygame.Vector2(0, 1),
     "up": pygame.Vector2(0, -1),
 }
+
+_T = TypeVar("_T")
 
 
 class Level:
@@ -49,6 +53,7 @@ class Level:
         on_transition: Callable[[str, str], None] | None = None,
         on_unique_defeated: Callable[[str], None] | None = None,
         flags: dict[str, bool] | None = None,
+        rng: Random | None = None,
     ) -> None:
         self.area = area
         self.assets = assets
@@ -61,8 +66,11 @@ class Level:
         # Shared by reference with the gameplay scene, so a flag set anywhere is
         # visible to the door check and to the save file.
         self.flags: dict[str, bool] = flags if flags is not None else {}
-        self.visible = YSortCameraGroup(assets.ground(area.folder / area.ground))
-        self.obstacles: pygame.sprite.Group = pygame.sprite.Group()
+        # A seeded generator makes grass variants, leaf effects and drops
+        # reproducible; None keeps the module-level ``random`` functions.
+        self.rng = rng
+        self.visible = YSortCameraGroup(assets.ground(area.folder / area.ground), rng=rng)
+        self.obstacles: ObstacleGrid = ObstacleGrid(TILESIZE)
         self.attackables: pygame.sprite.Group = pygame.sprite.Group()
         self.attacks: pygame.sprite.Group = pygame.sprite.Group()
         self.enemies: pygame.sprite.Group = pygame.sprite.Group()
@@ -94,7 +102,7 @@ class Level:
                 cell.pixel,
                 [self.visible, self.attackables],
                 "grass",
-                choice(grass_images),
+                self._pick(grass_images),
                 hitbox=rules.default,
             )
 
@@ -142,6 +150,18 @@ class Level:
                 self.data.enemies,
                 self.player,
             )
+
+    def _pick(self, options: Sequence[_T]) -> _T:
+        """One random pick. A seeded level uses its own generator."""
+        if self.rng is not None:
+            return self.rng.choice(options)
+        return choice(options)
+
+    def _roll(self) -> float:
+        """One uniform draw in ``[0, 1)``."""
+        if self.rng is not None:
+            return self.rng.random()
+        return random()
 
     def _player_spawn(self) -> tuple[int, int]:
         """Pixel position of the named spawn, or the map's spawn marker, or its centre."""
@@ -332,7 +352,7 @@ class Level:
     def _drop_loot(self, enemy: Enemy) -> None:
         """Roll the monster's drop table. At most one pickup lands where it died."""
         for drop in enemy.stats.drops:
-            if random() < drop.chance:
+            if self._roll() < drop.chance:
                 Pickup(
                     drop.kind,
                     drop.amount,
@@ -370,4 +390,4 @@ class Level:
     def _cut_grass(self, tile: Tile) -> None:
         center = tile.rect.center if tile.rect is not None else tile.hitbox.center
         tile.kill()
-        self.particles.spawn(choice(LEAF_EFFECTS), center, flip=random() < 0.5)
+        self.particles.spawn(self._pick(LEAF_EFFECTS), center, flip=self._roll() < 0.5)

@@ -14,6 +14,8 @@ from pathlib import Path
 
 from platformdirs import user_data_dir
 
+from game.logs import logger
+
 SCHEMA_VERSION = 1
 SAVE_NAME = "save.json"
 AUTOSAVE_SECONDS = 60.0
@@ -87,13 +89,15 @@ def has_save(path: Path | None = None) -> bool:
 def load_save(path: Path | None = None) -> tuple[Progress | None, str]:
     """Load the save at ``path``.
 
-    Returns ``(progress, "")`` on success, or ``(None, reason)`` when there is no
-    save, it is corrupt, or it cannot be read. A corrupt file is renamed to
+    Returns ``(progress, "")`` on success. With no file at all it returns
+    ``(None, "")``: a first run is not a problem to report. A corrupt or
+    unreadable file returns ``(None, reason)`` and is renamed to
     ``<name>.corrupt`` so the player can send it with a bug report.
     """
     target = save_path() if path is None else path
     if not target.is_file():
-        return None, "no save"
+        # No file is the normal first run, not a problem to report.
+        return None, ""
     try:
         raw = target.read_text(encoding="utf-8")
         data = json.loads(raw)
@@ -106,6 +110,7 @@ def load_save(path: Path | None = None) -> tuple[Progress | None, str]:
             os.replace(target, backup)
         except OSError:
             backup = target  # could not move it; leave it in place
+        logger.warning("Save %s unreadable (%s); backed up as %s", target, error, backup.name)
         return None, f"corrupt save moved to {backup.name}: {error}"
     return progress, ""
 

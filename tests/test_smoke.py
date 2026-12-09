@@ -117,7 +117,7 @@ def test_smoke_scripted_input(game, fake_keys, capsys):
 
 
 def test_player_spawns_at_map_marker(game):
-    layout = import_csv_layout(asset("assets", "maps", "overworld", "map_Entities.csv"))
+    layout = import_csv_layout(asset("assets", "maps", "overworld", "map_entities.csv"))
     spawn_id = game.level.player.stats.spawn_id
     assert find_spawn(layout, spawn_id, TILESIZE) == (2112, 1344)
     assert game.level.player.rect.topleft == (2112, 1344)

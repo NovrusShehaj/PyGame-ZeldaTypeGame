@@ -99,7 +99,11 @@ class SettingsScene(Scene):
             self.app.scenes.pop()
 
     def _browsing_controls(self, controls: object) -> bool:
-        """Return True when the controls list consumed the input."""
+        """Return True when the controls list consumed the input.
+
+        On this row Up and Down pick an action and Confirm starts listening for
+        its new key or button; Cancel goes back to the row list.
+        """
         if not hasattr(controls, "just_pressed"):
             return False
         if controls.just_pressed(Action.CONFIRM) or controls.just_pressed(Action.ATTACK):
@@ -122,8 +126,6 @@ class SettingsScene(Scene):
         row = self.rows[self.index]
         if row == "back":
             self.app.scenes.pop()
-        elif row == "controls":
-            self.message = "Choose a control, then press Enter"
         elif row in ("fullscreen", "shake", "flash", "fps", "scale"):
             self._adjust(1)
 

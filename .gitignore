@@ -9,6 +9,10 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+.coverage
+coverage.json
+coverage.xml
+htmlcov/
 screenshots/
 .DS_Store
 

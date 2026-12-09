@@ -7,6 +7,7 @@ import pygame
 
 from game.assets import AssetManager
 from game.data import AudioSettings
+from game.logs import logger
 from game.paths import asset
 
 
@@ -17,13 +18,23 @@ class AudioManager:
     no-op. Callers never have to guard the calls.
     """
 
-    def __init__(self, assets: AssetManager, settings: AudioSettings) -> None:
+    def __init__(
+        self,
+        assets: AssetManager,
+        settings: AudioSettings,
+        rng: random.Random | None = None,
+    ) -> None:
         self.assets = assets
         self.settings = settings
         self.master = settings.master
         self.music_volume = settings.music
         self.sfx_volume = settings.sfx
+        # ``rng`` feeds the variant pick and the volume jitter; None keeps the
+        # module-level ``random`` functions, which tests can pin.
+        self.rng = rng
         self.silent = not _mixer_ready()
+        if self.silent:
+            logger.warning("No audio device: sound is muted for this session")
 
     def play_music(self) -> None:
         """Loop the music track from the start."""
@@ -40,10 +51,21 @@ class AudioManager:
         """Play one variant of the named effect. Unknown names and silence do nothing."""
         if self.silent or name not in self.settings.files or name == "music":
             return
-        chosen = random.choice(self.variants(name))
+        chosen = self._choice(self.variants(name))
         sound = self.assets.sound(chosen)
-        sound.set_volume(self.master * self.sfx_volume * random.uniform(0.92, 1.0))
+        volume = self.master * self.sfx_volume * self._uniform(0.92, 1.0)
+        sound.set_volume(volume)
         sound.play()
+
+    def _choice(self, options: tuple[str, ...]) -> str:
+        if self.rng is not None:
+            return self.rng.choice(options)
+        return random.choice(options)
+
+    def _uniform(self, low: float, high: float) -> float:
+        if self.rng is not None:
+            return self.rng.uniform(low, high)
+        return random.uniform(low, high)
 
     def variants(self, name: str) -> tuple[str, ...]:
         """Relative paths that count as variants of ``name``.

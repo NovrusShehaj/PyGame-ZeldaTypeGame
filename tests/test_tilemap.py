@@ -9,7 +9,7 @@ from game.world.spawns import find_spawn
 from game.world.tilemap import TileMap
 
 
-def _write_area(tmp_path, body: str, *, layers=("map_FloorBlocks.csv", "map_Objects.csv")):
+def _write_area(tmp_path, body: str, *, layers=("map_floorblocks.csv", "map_objects.csv")):
     """Write a 2 x 2 area named "test" under ``tmp_path`` and return its folder."""
     folder = tmp_path / "test"
     folder.mkdir()
@@ -77,7 +77,7 @@ def test_optional_layers_default_to_empty(tmp_path):
 def test_layer_must_match_the_area_size(tmp_path):
     folder = _write_area(tmp_path, VALID)
     area = load_area("test", tmp_path)
-    (folder / "map_Grass.csv").write_text("-1,-1,-1\n-1,-1,-1\n", encoding="utf-8")
+    (folder / "map_grass.csv").write_text("-1,-1,-1\n-1,-1,-1\n", encoding="utf-8")
     with pytest.raises(DataError, match="2 columns by 2 rows"):
         TileMap(area, TILESIZE)
 
@@ -117,7 +117,7 @@ def test_missing_ground_image_is_rejected(tmp_path):
 
 def test_missing_required_layer_is_rejected(tmp_path):
     folder = _write_area(tmp_path, VALID)
-    (folder / "map_Objects.csv").unlink()
+    (folder / "map_objects.csv").unlink()
     with pytest.raises(AreaError, match="Missing map layer"):
         load_area("test", tmp_path)
 

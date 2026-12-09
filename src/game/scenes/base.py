@@ -1,5 +1,6 @@
 """Scene stack. Menus push over gameplay without the world underneath updating."""
 
+import random
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -24,6 +25,9 @@ class SceneHost(Protocol):
     debug_enabled: bool
     fps_value: float
     frame_ms: float
+    # Seeded generator shared with every random choice in the game, or None
+    # when the run was not given a seed.
+    rng: random.Random | None
 
     def quit(self) -> None:
         """Stop the main loop."""

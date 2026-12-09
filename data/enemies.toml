@@ -1,7 +1,7 @@
 #
 # Drop tables: `<enemy>.drop.<kind>` gives the chance (0-1) and amount of a
 # health or energy pickup. A monster drops at most one pickup per kill.
-# Spawn ids were counted on map_Entities.csv: 390 x17, 391 x4, 392 x2, 393 x12.
+# Spawn ids were counted on map_entities.csv: 390 x17, 391 x4, 392 x2, 393 x12.
 # Notice radii sit inside the gap between the player spawn and the nearest monster
 # (362 px), so the game does not open in combat.
 # resistance is knockback speed in pixels per second.

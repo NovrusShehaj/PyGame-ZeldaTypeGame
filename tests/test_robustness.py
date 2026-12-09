@@ -25,7 +25,8 @@ def test_unknown_graphics_key_raises_with_the_path():
     manager = AssetManager()
     with pytest.raises(AssetError) as caught:
         manager.image("does/not/exist.png")
-    assert caught.value.path.endswith("does/not/exist.png")
+    # The separator is platform-dependent, so compare on path parts.
+    assert Path(caught.value.path).parts[-3:] == ("does", "not", "exist.png")
 
 
 def test_path_traversal_is_refused():

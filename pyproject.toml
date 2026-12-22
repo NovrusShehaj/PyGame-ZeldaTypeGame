@@ -9,7 +9,8 @@ dynamic = ["version"]
 description = "The Hollow Shrine, a top-down action-adventure game built with pygame-ce"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 # platformdirs locates the save, settings and log directories (game.save, game.logs).
 dependencies = ["pygame-ce>=2.5,<3", "platformdirs>=4"]
 

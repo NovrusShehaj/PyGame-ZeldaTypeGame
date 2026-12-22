@@ -15,7 +15,7 @@ the code carried at the end of each development phase.
 
 ## [Unreleased]
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-22
 
 The first public release: packaged builds for Windows, macOS and Linux.
 

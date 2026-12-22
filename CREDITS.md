@@ -110,6 +110,14 @@ was not fetched automatically. **Release gate:** before the first public release
 `python tools/verify_sfx.py <extracted pack folder>` and record the result here, or
 replace any effect it cannot match (see `docs/release.md`).
 
+> **Status 2026-12-22: still open.** Re-checked while preparing the 1.0.0 tag. The pack
+> was not available locally, and the public mirror was re-verified rather than assumed:
+> `pixel-boy/NinjaAdventure` contains an `audio/music` directory and indexes zero `.wav`,
+> `.ogg` or `.mp3` files, so the effects still cannot be matched without the itch.io
+> download. That download is a human step (free, name-your-own-price) and has not been
+> taken. **The gate is therefore unticked, and 1.0.0 should not be published until it is.
+
+
 ### Font
 
 | File | Font | Author | License | Status |

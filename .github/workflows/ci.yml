@@ -1,8 +1,11 @@
+# Runs on every push (main and feature branches) and on pull requests, so a branch
+# is verified before it is merged. Tags belong to the Release workflow.
+
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -16,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     env:
       SDL_VIDEODRIVER: dummy
       SDL_AUDIODRIVER: dummy

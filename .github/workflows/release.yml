@@ -2,6 +2,11 @@
 #
 # - Pull requests that touch packaging build and smoke-test all three desktop
 #   builds plus the web build, and keep them as workflow artifacts.
+#
+# The desktop and web jobs pin Python 3.13 on purpose: PyInstaller embeds the
+# interpreter into the build, so every platform must be built from the same
+# one. The CI matrix covers 3.11-3.14 for the source, which is the wider
+# guarantee; the packaged builds are a single, reproducible interpreter.
 # - A pushed tag vX.Y.Z does the same, then publishes a GitHub Release with the
 #   zips and SHA256SUMS.txt, and (optionally) pushes them to itch.io.
 #

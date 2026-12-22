@@ -17,7 +17,8 @@ Asset provenance and licensing audit (task `P0-08`, audited 2026-12-07).
 
 | Status | Assets |
 |---|---|
-| OK (CC0 1.0) | All art in `assets/graphics/` (except the font), all audio in `assets/audio/`, `assets/graphics/ui/icon.png` |
+| OK (CC0 1.0) | All art in `assets/graphics/` (except the font), all audio in `assets/audio/` |
+| OK (MIT, this project) | `assets/graphics/ui/icon.png` |
 | FLAGGED — do not ship | `assets/fonts/joystix.ttf` (font may not be bundled in a game), `Zelda.jpg` (unknown license) |
 
 ## Art and audio
@@ -40,13 +41,17 @@ own games, even commercial ones. Attribution is not required but appreciated."*
 | `assets/graphics/tilemap/Floor.png`, `details.png` | Tilesets used to build `ground.png` | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No |
 | `assets/graphics/monsters/` | bamboo, raccoon, spirit, squid (idle, move, attack) | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-03`) |
 | `assets/graphics/particles/` | About 20 effect animations | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-05` – `P2-07`) |
-| `assets/graphics/ui/icon.png` | 32 × 32 window icon | Derived from `assets/graphics/player/down_idle/idle_down.png` for this project | CC0 1.0 Universal | OK | Yes |
+| `assets/graphics/ui/icon.png` | 32 × 32 window icon | Novrus Shehaj — original work for this project | MIT (this project) | OK | Yes |
 | `assets/audio/main.ogg` | Music track | Pixel-boy and AAA — Ninja Adventure Asset Pack | CC0 1.0 Universal | OK | No (planned `P2-08`) |
 | `assets/audio/sword.wav`, `hit.wav`, `death.wav`, `heal.wav`, `Fire.wav`, `attack/claw.wav`, `attack/fireball.wav`, `attack/slash.wav` | 8 sound effects | Ninja Adventure Asset Pack (as attributed by the tutorial repository) | CC0 1.0 Universal | OK — see note 1 | No (planned `P2-08`) |
 
 Confidence for the art: **Verified** for the pack license, **Attributed** for the link between the pack
 and these specific files (they were obtained through the tutorial bundle, not downloaded from itch.io
 directly). Both source statements were re-read on 2026-12-08 and match the quotes above.
+
+> **Re-verified 2026-12-22.** Both quotes above were re-read on their source pages ([itch.io pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack), [clear-code-projects/Zelda](https://github.com/clear-code-projects/Zelda)) and match verbatim.
+>
+> `assets/graphics/ui/icon.png` was re-checked at the same time and its earlier provenance note ("derived from `assets/graphics/player/down_idle/idle_down.png`") was **wrong**. The icon is a 32 × 32 nine-colour flat image; resizing the named sprite to 32 × 32 differs from it by a mean per-channel error of 142.74/255, and no other pack PNG is closer. It is original work for this project, not pack-derived art. It was committed as a binary in `P0-03` with no generator script, so treat it as a placeholder — `P3-01` replaces it.
 
 ### Notes
 

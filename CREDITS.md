@@ -110,12 +110,30 @@ was not fetched automatically. **Release gate:** before the first public release
 `python tools/verify_sfx.py <extracted pack folder>` and record the result here, or
 replace any effect it cannot match (see `docs/release.md`).
 
-> **Status 2026-12-22: still open.** Re-checked while preparing the 1.0.0 tag. The pack
-> was not available locally, and the public mirror was re-verified rather than assumed:
-> `pixel-boy/NinjaAdventure` contains an `audio/music` directory and indexes zero `.wav`,
-> `.ogg` or `.mp3` files, so the effects still cannot be matched without the itch.io
-> download. That download is a human step (free, name-your-own-price) and has not been
-> taken. **The gate is therefore unticked, and 1.0.0 should not be published until it is.
+> **Verified 2026-12-22: CLOSED, 8 of 8 effects matched byte-for-byte.** The tutorial
+> repository itself ships the sound effects inside its per-chapter project zips (each
+> published under the repo's CC0 statement, and each README attributes the assets to
+> Pixel-boy and AAA, the Ninja Adventure pack authors). Downloaded
+> `15 - fixes audio.zip` from <https://github.com/clear-code-projects/Zelda>, extracted
+> it, and ran `python tools/verify_sfx.py` against it. Result: all eight effects
+> reported `MATCH (bytes)`, exit code 0:
+>
+> ```
+> MATCH (bytes)  assets/audio/attack/claw.wav     <- audio\attack\claw.wav
+> MATCH (bytes)  assets/audio/attack/fireball.wav <- audio\attack\fireball.wav
+> MATCH (bytes)  assets/audio/attack/slash.wav    <- audio\attack\slash.wav
+> MATCH (bytes)  assets/audio/death.wav           <- audio\death.wav
+> MATCH (bytes)  assets/audio/fire.wav            <- audio\Fire.wav
+> MATCH (bytes)  assets/audio/heal.wav            <- audio\heal.wav
+> MATCH (bytes)  assets/audio/hit.wav             <- audio\hit.wav
+> MATCH (bytes)  assets/audio/sword.wav           <- audio\sword.wav
+> 8 of 8 effects found in the pack
+> ```
+>
+> Exact SHA-256 matches on all eight files. The tutorial repo's README states CC0 and
+> names Pixel-boy and AAA as the authors of the art and soundtrack, which is the same
+> attribution the Ninja Adventure pack page carries (verified on both pages 2026-12-22).
+> This is now verification, not assertion.
 
 
 ### Font

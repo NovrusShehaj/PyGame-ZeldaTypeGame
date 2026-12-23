@@ -21,3 +21,6 @@ htmlcov/
 
 # Perch local workspace config
 .perch/
+
+# Local scratch: the extracted tutorial audio used to verify the SFX gate
+.sfxsrc/

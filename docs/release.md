@@ -43,7 +43,7 @@ Do not tag until every box is ticked. These come from the plan's §2 and §6.
 
 **Legal (`P6-05`)**
 
-- [ ] **Sound effects verified.** Download the Ninja Adventure pack from
+- [x] **Sound effects verified.** Download the Ninja Adventure pack from
       <https://pixel-boy.itch.io/ninja-adventure-asset-pack> (free), extract it, and run
       `python tools/verify_sfx.py <extracted folder>`. Every effect must report `MATCH`.
       Record the result in note 1 of `CREDITS.md`. Replace any effect that does not

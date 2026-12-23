@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hollow-shrine"
+# P6-01: the version has one source, ``game.__version__``.
+dynamic = ["version"]
+description = "The Hollow Shrine, a top-down action-adventure game built with pygame-ce"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+# platformdirs locates the save, settings and log directories (game.save, game.logs).
+dependencies = ["pygame-ce>=2.5,<3", "platformdirs>=4"]
+
+[project.optional-dependencies]
+dev = ["mypy>=1.8", "pre-commit", "pytest>=8", "pytest-cov>=5", "ruff>=0.17"]
+# P6-02 / P6-06: desktop builds (PyInstaller) and the icon, GIF and hero-image tools (Pillow).
+release = ["pyinstaller>=6.11", "pillow>=11"]
+# P6-04: the optional browser build.
+web = ["pygbag>=0.9.2"]
+
+[project.scripts]
+game = "game.__main__:main"
+hollow-shrine = "game.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "game.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "N", "I", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+pretty = true

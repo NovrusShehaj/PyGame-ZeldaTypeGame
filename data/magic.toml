@@ -1,0 +1,15 @@
+# Spell order is the cycle order. Paths are relative to assets/graphics.
+# Flame damage and heal strength are added to the player's magic stat.
+
+[flame]
+damage = 8
+cost = 20
+icon = "particles/flame/fire.png"
+frames = "particles/flame/frames"
+
+[heal]
+strength = 20
+cost = 10
+icon = "particles/heal/heal.png"
+frames = "particles/heal/frames"
+aura = "particles/aura"

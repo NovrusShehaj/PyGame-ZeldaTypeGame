@@ -1,2 +1,23 @@
 __pycache__
 venv
+.venv/
+*.pyc
+build/
+dist/
+*.egg-info/
+*.spec
+# The PyInstaller recipe is source, not build output (P6-02).
+!packaging/hollow-shrine.spec
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.json
+coverage.xml
+htmlcov/
+# Scratch output of tools/screenshot.py (root only; docs/media/screenshots is committed).
+/screenshots/
+.DS_Store
+
+# Perch local workspace config
+.perch/

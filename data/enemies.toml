@@ -1,0 +1,177 @@
+#
+# Drop tables: `<enemy>.drop.<kind>` gives the chance (0-1) and amount of a
+# health or energy pickup. A monster drops at most one pickup per kill.
+# Spawn ids were counted on map_entities.csv: 390 x17, 391 x4, 392 x2, 393 x12.
+# Notice radii sit inside the gap between the player spawn and the nearest monster
+# (362 px), so the game does not open in combat.
+# resistance is knockback speed in pixels per second.
+iframe_ms = 300
+knockback_ms = 200
+
+[bamboo.drop.health]
+chance = 0.08
+amount = 15
+
+[bamboo.drop.energy]
+chance = 0.1
+amount = 12
+
+[bamboo]
+id = 390
+health = 40
+exp = 20
+damage = 8
+attack_type = "leaf_attack"
+attack_sound = "slash"
+speed_px_s = 90
+resistance = 180
+attack_radius = 52
+notice_radius = 260
+attack_cooldown_ms = 900
+death_effect = "bamboo"
+
+[spirit.drop.health]
+chance = 0.1
+amount = 15
+
+[spirit.drop.energy]
+chance = 0.25
+amount = 18
+
+[spirit]
+id = 391
+health = 36
+exp = 35
+damage = 12
+attack_type = "thunder"
+attack_sound = "fireball"
+speed_px_s = 210
+resistance = 160
+attack_radius = 64
+notice_radius = 460
+attack_cooldown_ms = 520
+death_effect = "nova"
+
+[raccoon.drop.health]
+chance = 0.2
+amount = 25
+
+[raccoon.drop.energy]
+chance = 0.1
+amount = 15
+
+[raccoon]
+id = 392
+health = 220
+exp = 120
+damage = 28
+attack_type = "claw"
+attack_sound = "claw"
+speed_px_s = 70
+resistance = 90
+attack_radius = 120
+notice_radius = 340
+attack_cooldown_ms = 1100
+death_effect = "raccoon"
+
+[squid.drop.health]
+chance = 0.12
+amount = 20
+
+[squid.drop.energy]
+chance = 0.12
+amount = 15
+
+[squid]
+id = 393
+health = 80
+exp = 45
+damage = 16
+attack_type = "slash"
+attack_sound = "slash"
+speed_px_s = 140
+resistance = 160
+attack_radius = 78
+notice_radius = 300
+attack_cooldown_ms = 700
+death_effect = "smoke"
+
+# --- Unique enemies -------------------------------------------------------
+# `unique` names a flag that is set in the save file when this enemy dies.
+# The two Elders guard the Verdant Reach; the shrine door opens once both are down.
+# `sprite` names the monsters/ folder to load art from when it differs from the name.
+
+[elder_north]
+id = 397
+health = 420
+exp = 300
+damage = 34
+attack_type = "claw"
+attack_sound = "claw"
+speed_px_s = 95
+resistance = 70
+attack_radius = 132
+notice_radius = 380
+attack_cooldown_ms = 950
+death_effect = "raccoon"
+unique = "elder_north"
+title = "Elder of the North"
+sprite = "raccoon"
+
+[elder_north.drop.health]
+chance = 1.0
+amount = 60
+
+[elder_north.drop.energy]
+chance = 1.0
+amount = 40
+
+[elder_south]
+id = 398
+health = 520
+exp = 400
+damage = 38
+attack_type = "claw"
+attack_sound = "claw"
+speed_px_s = 85
+resistance = 60
+attack_radius = 140
+notice_radius = 400
+attack_cooldown_ms = 900
+death_effect = "raccoon"
+unique = "elder_south"
+title = "Elder of the South"
+sprite = "raccoon"
+
+[elder_south.drop.health]
+chance = 1.0
+amount = 60
+
+[elder_south.drop.energy]
+chance = 1.0
+amount = 40
+
+[warden]
+id = 396
+health = 900
+exp = 1000
+damage = 44
+attack_type = "thunder"
+attack_sound = "fireball"
+speed_px_s = 120
+resistance = 40
+attack_radius = 150
+notice_radius = 520
+attack_cooldown_ms = 800
+death_effect = "nova"
+unique = "warden"
+title = "The Warden of the Shrine"
+sprite = "spirit"
+
+[warden.drop.health]
+chance = 1.0
+amount = 100
+
+[warden.drop.energy]
+chance = 1.0
+amount = 60

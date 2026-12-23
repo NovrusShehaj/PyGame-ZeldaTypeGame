@@ -1,0 +1,250 @@
+# Packaged builds and releases (P6-02, P6-03, P6-04, P6-07).
+#
+# - Pull requests that touch packaging build and smoke-test all three desktop
+#   builds plus the web build, and keep them as workflow artifacts.
+#
+# The desktop and web jobs pin Python 3.13 on purpose: PyInstaller embeds the
+# interpreter into the build, so every platform must be built from the same
+# one. The CI matrix covers 3.11-3.14 for the source, which is the wider
+# guarantee; the packaged builds are a single, reproducible interpreter.
+# - A pushed tag vX.Y.Z does the same, then publishes a GitHub Release with the
+#   zips and SHA256SUMS.txt, and (optionally) pushes them to itch.io.
+#
+# The tag must match game.__version__ and CHANGELOG.md must have a dated section
+# for it (tools/release.py check). The full procedure is in docs/release.md.
+#
+# Optional secrets and variables (every step that needs one is skipped without it):
+#   WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD   Windows signing
+#   MACOS_CERTIFICATE (base64 .p12), MACOS_CERTIFICATE_PASSWORD,
+#   MACOS_CODESIGN_IDENTITY                                            macOS signing
+#   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD                        macOS notarisation
+#   BUTLER_API_KEY (secret) and ITCH_TARGET (variable, "user/game")    itch.io upload
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "tools/package.py"
+      - "tools/release.py"
+      - ".github/workflows/release.yml"
+      - "pyproject.toml"
+      - "src/game/__main__.py"
+      - "src/game/paths.py"
+      - "src/game/selftest.py"
+      - "src/game/web.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  desktop:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    # Linux builds inside Debian 12 (glibc 2.36) so the binary runs on any distro
+    # from that era onward, independent of the runner image's own glibc.
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-latest
+            container: python:3.13-slim-bookworm
+          - name: Windows x64
+            os: windows-latest
+            container: ""
+          - name: macOS arm64
+            os: macos-latest
+            container: ""
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+      PYTHONUTF8: "1"
+      PIP_ROOT_USER_ACTION: ignore
+      # Booleans only: each secret's value is given to the one step that uses it.
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+      HAS_MACOS_CERT: ${{ secrets.MACOS_CERTIFICATE != '' }}
+      HAS_NOTARY: ${{ secrets.APPLE_ID != '' && secrets.MACOS_CERTIFICATE != '' }}
+    steps:
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: apt-get update -qq && apt-get install -y -qq binutils git
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        if: runner.os != 'Linux'
+        with:
+          python-version: "3.13"
+
+      - name: Install the game and PyInstaller
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[release]"
+
+      - name: Check the tag against the version and changelog
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: python tools/release.py check "$GITHUB_REF_NAME"
+
+      - name: Import the macOS signing certificate
+        if: runner.os == 'macOS' && env.HAS_MACOS_CERT == 'true'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          echo "MACOS_CODESIGN_IDENTITY=$MACOS_CODESIGN_IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build
+        shell: bash
+        run: python tools/package.py build
+
+      - name: Sign the Windows executable
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "certificate.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
+            /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD "build\stage\hollow-shrine\hollow-shrine.exe"
+          & $signtool.FullName verify /pa "build\stage\hollow-shrine\hollow-shrine.exe"
+
+      - name: Smoke-test the packaged build
+        shell: bash
+        run: python tools/package.py smoke
+
+      - name: Archive
+        shell: bash
+        run: python tools/package.py archive
+
+      - name: Notarise and staple (macOS)
+        if: runner.os == 'macOS' && env.HAS_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          xcrun notarytool submit dist/*.zip --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "build/stage/The Hollow Shrine/The Hollow Shrine.app"
+          python tools/package.py archive
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  web:
+    # P6-04 is optional: a failed browser build must not block the desktop release.
+    name: Build web (pygbag)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install the game and pygbag
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[web]"
+      - name: Build
+        run: python tools/package.py web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-web
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [desktop, web]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums and notes
+        run: |
+          cd dist && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          python3 tools/release.py notes "$(python3 tools/release.py version)" > notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
+            --title "The Hollow Shrine ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+
+  itch:
+    name: Push to itch.io
+    needs: [desktop, web, release]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+      HAS_BUTLER: ${{ secrets.BUTLER_API_KEY != '' && vars.ITCH_TARGET != '' }}
+    steps:
+      - name: Skip without itch.io credentials
+        if: env.HAS_BUTLER != 'true'
+        run: echo "::notice::BUTLER_API_KEY or ITCH_TARGET is not set; skipping the itch.io upload."
+      - uses: actions/checkout@v7
+        if: env.HAS_BUTLER == 'true'
+      - uses: actions/download-artifact@v8
+        if: env.HAS_BUTLER == 'true'
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: dist
+      - name: Install butler
+        if: env.HAS_BUTLER == 'true'
+        run: |
+          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler && butler/butler -V
+      - name: Push each channel
+        if: env.HAS_BUTLER == 'true'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          version="$(python3 tools/release.py version)"
+          push() {
+            if [ -f "$1" ]; then butler/butler push "$1" "$ITCH_TARGET:$2" --userversion "$version"; fi
+          }
+          push "dist/hollow-shrine-$version-windows-x64.zip" windows
+          push "dist/hollow-shrine-$version-macos-arm64.zip" mac
+          push "dist/hollow-shrine-$version-linux-x64.zip" linux
+          push "dist/hollow-shrine-$version-web.zip" html5

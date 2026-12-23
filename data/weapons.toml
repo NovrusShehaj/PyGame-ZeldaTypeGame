@@ -1,0 +1,27 @@
+# Weapon order is the cycle order. cooldown_ms is added to the player's attack_ms.
+# graphic is relative to assets/graphics. Directional sprites live beside it.
+
+[sword]
+cooldown_ms = 100
+damage = 15
+graphic = "weapons/sword/full.png"
+
+[lance]
+cooldown_ms = 400
+damage = 30
+graphic = "weapons/lance/full.png"
+
+[axe]
+cooldown_ms = 300
+damage = 20
+graphic = "weapons/axe/full.png"
+
+[rapier]
+cooldown_ms = 50
+damage = 8
+graphic = "weapons/rapier/full.png"
+
+[sai]
+cooldown_ms = 80
+damage = 10
+graphic = "weapons/sai/full.png"

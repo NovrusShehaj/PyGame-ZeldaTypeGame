@@ -1,0 +1,15 @@
+# Hitboxes for map tiles. `default` covers boundaries, grass and ordinary objects.
+# Named styles replace it for the object ids listed under [assignments].
+# An assignment key is a single id ("12") or an inclusive range ("2-7").
+
+[default]
+inflate_x = 0
+inflate_y = -10
+
+[styles.trunk]
+anchor = "midbottom"
+width_px = 32
+height_px = 48
+
+[assignments]
+"2-7" = "trunk"

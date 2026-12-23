@@ -1,0 +1,33 @@
+# The Keeper, who lives in the grove west of the Verdant Reach.
+#
+# A dialogue is an ordered list of pages. Each page may name `requires` flags and
+# a `sets` flag. The first page whose `requires` flags are all set is the one
+# shown, so put the most specific pages first. The last page must have no
+# `requires`, so there is always something to say. `sets` is written to the save
+# once the page is read.
+
+[[pages]]
+text = "The shrine is open and the valley is quiet. You have done what I could not. Rest, Wanderer."
+requires = ["warden"]
+
+[[pages]]
+text = "Both Elders rest now. The shrine door will open for you. What waits inside is something I have never faced."
+requires = ["elder_north", "elder_south"]
+sets = "told_of_shrine"
+
+[[pages]]
+text = "The southern Elder has fallen. The northern one still waits beside the old statue, north of the crossing."
+requires = ["elder_south"]
+
+[[pages]]
+text = "The northern Elder has fallen. The southern one still prowls the far corner of the valley."
+requires = ["elder_north"]
+
+[[pages]]
+text = "Two Elders guarded our shrine. The mask has taken them. Until both are laid to rest, its door stays shut."
+requires = ["met_keeper"]
+sets = "told_of_elders"
+
+[[pages]]
+text = "So the Wanderer returns. I wondered whether anyone still walked the Reach."
+sets = "met_keeper"

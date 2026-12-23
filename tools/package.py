@@ -8,11 +8,13 @@ Usage:
     python tools/package.py all        build, smoke and archive (what CI runs)
     python tools/package.py web        the optional pygbag browser build, zipped
     python tools/package.py notices FILE   write THIRD-PARTY-NOTICES.txt to FILE
+    python tools/package.py sources DIR   write the LGPL source offer to DIR (P6-05)
 
 Outputs:
     build/stage/<root>/                the folder a player unzips
     dist/hollow-shrine-<version>-<platform>.zip
     dist/hollow-shrine-<version>-web.zip
+    dist/LGPL-SOURCE-OFFER.txt            the exact-version source offer for the release
 
 Install the tools first: ``pip install -e ".[release]"`` (and ``".[web]"`` for the
 browser build, which also needs ``ffmpeg`` on the PATH).
@@ -20,6 +22,7 @@ browser build, which also needs ``ffmpeg`` on the PATH).
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import re
@@ -29,6 +32,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -41,6 +45,7 @@ DIST = ROOT / "dist"
 APP_NAME = "hollow-shrine"
 DISPLAY_NAME = "The Hollow Shrine"
 VERSION_LINE = re.compile(r'^__version__\s*=\s*"([^"]+)"', re.MULTILINE)
+PYPI_JSON = "https://pypi.org/pypi/{name}/{version}/json"
 
 
 class PackageError(Exception):
@@ -271,6 +276,139 @@ def report(path: Path) -> None:
     print(f"{path.name}  {path.stat().st_size / 1_048_576:.1f} MiB  sha256 {digest}")
 
 
+# --- LGPL source attachment (P6-05) ----------------------------------------------
+
+
+# The components whose source is redistributed with the game, and where to get it.
+# pygame-ce is the only LGPL library whose exact source is published as a downloadable
+# source distribution; the native libraries it bundles (SDL2, FreeType, ...) keep their
+# upstream source pointers in THIRD-PARTY-NOTICES.txt, which each build also ships.
+SOURCE_COMPONENTS = (
+    {
+        "name": "pygame-ce",
+        "license": "LGPL-2.1-or-later",
+        "source": "https://github.com/pygame-community/pygame-ce",
+        "pypi": "pygame-ce",
+    },
+)
+
+
+def pypi_sdist_url(name: str, version: str) -> str:
+    """The PyPI JSON URL for one exact ``name==version`` release."""
+    return PYPI_JSON.format(name=name, version=version)
+
+
+def pygame_ce_version() -> str:
+    """The pygame-ce version this build would ship, read from its install metadata."""
+    try:
+        from importlib.metadata import version as dist_version
+
+        return dist_version("pygame-ce")
+    except Exception:
+        return ""
+
+
+def fetch_pypi_sdist(name: str, version: str, destination_dir: Path) -> Path:
+    """Download the ``name==version`` source distribution into ``destination_dir``."""
+    url = pypi_sdist_url(name, version)
+    with urllib.request.urlopen(url, timeout=60) as response:
+        payload = json.load(response)
+    sdists = [item for item in payload.get("urls", []) if item.get("packagetype") == "sdist"]
+    if not sdists:
+        raise PackageError(f"PyPI lists no source distribution for {name} {version}")
+    sdist = sdists[0]
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    target = destination_dir / sdist["filename"]
+    if not target.is_file():
+        print(f"Downloading {sdist['filename']} ...", flush=True)
+        with urllib.request.urlopen(sdist["url"], timeout=120) as response:
+            target.write_bytes(response.read())
+    return target
+
+
+def source_offer(version: str, destination: Path) -> Path:
+    """Write the LGPL source-availability offer that ships with a release (P6-05).
+
+    The builds link pygame-ce and the other LGPL libraries dynamically, as separate,
+    replaceable files, which LGPL 2.1 permits. This offer makes the written-offer part
+    of that compliance explicit: it names the exact pygame-ce version in the build and
+    points at its source, and lists the upstream source of every bundled native library.
+    """
+    pygame_version = pygame_ce_version()
+    lines = [
+        "The Hollow Shrine - LGPL source availability",
+        "=" * 60,
+        "",
+        f"Game version: {version}",
+        "",
+        "The game links the LGPL-2.1 libraries below dynamically: they ship as",
+        "separate, replaceable files inside the game folder (a PyInstaller one-folder",
+        "build, not a single static executable), which LGPL 2.1 section 6 permits. You",
+        "may replace any of them with your own modified version.",
+        "",
+        "Written offer - complete corresponding source for the exact component",
+        "versions in this build is available from the locations below. The pygame-ce",
+        "source distribution for the exact version is attached to this release, or is",
+        "available on request from the maintainer for at least three years:",
+        "",
+    ]
+    for component in SOURCE_COMPONENTS:
+        suffix = f" (version {pygame_version})" if pygame_version else ""
+        lines.append(f"  {component['name']}{suffix} - {component['license']}")
+        lines.append(f"    source: {component['source']}")
+        if pygame_version:
+            lines.append(
+                f"    exact-version source distribution: "
+                f"https://pypi.org/project/{component['pypi']}/{pygame_version}/#files"
+            )
+        else:
+            lines.append(f"    source: https://pypi.org/project/{component['pypi']}/#files")
+        lines.append("")
+    lines += [
+        "The native libraries bundled inside the pygame-ce wheel keep their own",
+        "upstream source, listed with their licenses in THIRD-PARTY-NOTICES.txt",
+        "(which each build ships next to the executable):",
+        "",
+        "  SDL2         https://github.com/libsdl-org/SDL",
+        "  FreeType     https://gitlab.freedesktop.org/freetype/freetype",
+        "  libpng       https://github.com/pnggroup/libpng",
+        "  libjpeg-turbo https://github.com/libjpeg-turbo/libjpeg-turbo",
+        "  libtiff      https://gitlab.com/libtiff/libtiff",
+        "  libwebp      https://github.com/webmproject/libwebp",
+        "  Ogg/Vorbis   https://github.com/xiph/vorbis",
+        "  Opus         https://github.com/xiph/opus",
+        "  FLAC         https://github.com/xiph/flac",
+        "  WavPack      https://github.com/WavPack/wavpack",
+        "  mpg123       https://www.mpg123.de/",
+        "  libsndfile   https://github.com/libsndfile/libsndfile",
+        "  FluidSynth   https://github.com/FluidSynth/fluidsynth",
+        "  alsa-lib     https://github.com/alsa-project/alsa-lib",
+        "",
+        "Full license texts are in THIRD-PARTY-NOTICES.txt, shipped with every build.",
+        "",
+    ]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text("\n".join(lines), encoding="utf-8")
+    return destination
+
+
+def sources(destination: Path) -> Path:
+    """Write the LGPL source offer and attach the exact-version pygame-ce source."""
+    version = read_version()
+    offer = source_offer(version, destination / "LGPL-SOURCE-OFFER.txt")
+    print(f"Wrote {offer}")
+    pygame_version = pygame_ce_version()
+    if pygame_version:
+        try:
+            sdist = fetch_pypi_sdist("pygame-ce", pygame_version, destination)
+            report(sdist)
+        except (PackageError, OSError) as error:
+            print(f"warning: could not attach the pygame-ce source: {error}")
+    else:
+        print("warning: pygame-ce is not installed; the offer names its source instead")
+    return offer
+
+
 # --- web (P6-04) --------------------------------------------------------------
 
 WEB_MAIN = '''"""Browser entry point for pygbag (P6-04). Generated by tools/package.py web."""
@@ -406,6 +544,10 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("web", help="pygbag browser build, zipped")
     notices_parser = commands.add_parser("notices", help="write THIRD-PARTY-NOTICES.txt")
     notices_parser.add_argument("destination", type=Path)
+    sources_parser = commands.add_parser(
+        "sources", help="write the LGPL source offer and attach the pygame-ce source"
+    )
+    sources_parser.add_argument("destination", type=Path)
     args = parser.parse_args(argv)
 
     try:
@@ -423,6 +565,8 @@ def main(argv: list[str] | None = None) -> int:
             archive()
         elif args.command == "web":
             web()
+        elif args.command == "sources":
+            sources(args.destination)
         else:
             print(write_notices(args.destination))
     except (PackageError, subprocess.CalledProcessError) as error:

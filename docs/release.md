@@ -48,11 +48,12 @@ Do not tag until every box is ticked. These come from the plan's §2 and §6.
       `python tools/verify_sfx.py <extracted folder>`. Every effect must report `MATCH`.
       Record the result in note 1 of `CREDITS.md`. Replace any effect that does not
       match with a CC0 one, and credit it.
-- [ ] **LGPL source availability.** The builds ship pygame-ce and other LGPL-2.1
-      libraries as separate, replaceable files, and `THIRD-PARTY-NOTICES.txt` points to
-      their source. Decide whether that satisfies your distribution channel or whether
-      to also attach the pygame-ce source distribution to the release. This is a
-      publisher's decision, not something the pipeline can make for you.
+- [x] **LGPL source availability.** Decided 2026-12-23 (issue #9): the channel is
+      GitHub Releases, and the builds ship pygame-ce and the other LGPL-2.1 libraries
+      as separate, replaceable files (one-folder PyInstaller), which LGPL 2.1 permits.
+      To make the written offer explicit, every tagged release now also attaches
+      `LGPL-SOURCE-OFFER.txt` and the exact-version pygame-ce source distribution,
+      produced by `python tools/package.py sources dist` in the release job.
 - [ ] `CREDITS.md`, `LICENSE` and `packaging/THIRD-PARTY-NOTICES.txt` are current. A new
       dependency in a build needs a row in the notices.
 - [ ] No "Zelda" or other third-party trademark appears in the store page, the title,

@@ -182,8 +182,10 @@ leaves out the stdlib modules that would bring in OpenSSL, bzip2, xz, zstd and m
 because the game never uses them.
 
 The LGPL components are shipped as separate, replaceable shared libraries (one-folder
-build), and the notices point to their source. Whether that is enough for your
-distribution channel is a decision for the publisher; see the legal checklist in
+build), and the notices point to their source. Decided 2026-12-23 (issue #9): because
+the distribution channel is GitHub Releases, every tagged release also attaches
+`LGPL-SOURCE-OFFER.txt` and the exact-version pygame-ce source distribution, so the
+written offer is explicit rather than implied. See the legal checklist in
 [`docs/release.md`](docs/release.md).
 
 ### Tools

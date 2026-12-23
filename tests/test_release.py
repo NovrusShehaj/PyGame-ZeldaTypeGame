@@ -2,6 +2,7 @@
 
 import asyncio
 import dataclasses
+import json
 import re
 import stat
 import sys
@@ -330,6 +331,109 @@ def test_verify_sfx_matches_by_bytes_then_by_audio(tmp_path):
 
 def test_verify_sfx_rejects_a_missing_folder(tmp_path, capsys):
     assert verify_sfx.main([str(tmp_path / "nowhere")]) == 2
+
+
+# --- P6-05 legal: LGPL source availability --------------------------------------
+
+
+def test_source_offer_names_the_exact_pygame_ce_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(package, "pygame_ce_version", lambda: "2.5.8")
+    offer = package.source_offer("1.0.0", tmp_path / "LGPL-SOURCE-OFFER.txt").read_text(
+        encoding="utf-8"
+    )
+    assert "pygame-ce (version 2.5.8)" in offer
+    assert "https://pypi.org/project/pygame-ce/2.5.8/#files" in offer
+    assert "LGPL 2.1" in offer
+
+
+def test_source_offer_without_pygame_ce_installed_still_points_at_its_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(package, "pygame_ce_version", lambda: "")
+    offer = package.source_offer("1.0.0", tmp_path / "LGPL-SOURCE-OFFER.txt").read_text(
+        encoding="utf-8"
+    )
+    assert "pygame-ce" in offer
+    assert "https://github.com/pygame-community/pygame-ce" in offer
+    assert "(version " not in offer
+
+
+def test_fetch_pypi_sdist_reads_the_json_and_downloads_the_archive(tmp_path, monkeypatch):
+    import io
+
+    payload = {
+        "urls": [
+            {
+                "packagetype": "bdist_wheel",
+                "filename": "pygame_ce-2.5.8-py3-none-any.whl",
+                "url": "https://example.invalid/whl",
+            },
+            {
+                "packagetype": "sdist",
+                "filename": "pygame_ce-2.5.8.tar.gz",
+                "url": "https://example.invalid/sdist",
+            },
+        ]
+    }
+
+    class _Response:
+        def __init__(self, body: bytes | io.BytesIO) -> None:
+            self.body = body
+
+        def read(self) -> bytes:
+            return self.body if isinstance(self.body, bytes) else self.body.read()
+
+        def __enter__(self) -> "_Response":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    def fake_urlopen(url: str, timeout: int = 0) -> _Response:
+        if url == package.pypi_sdist_url("pygame-ce", "2.5.8"):
+            return _Response(io.BytesIO(json.dumps(payload).encode("utf-8")))
+        return _Response(b"fake-sdist-bytes")
+
+    monkeypatch.setattr(package.urllib.request, "urlopen", fake_urlopen)
+    target = package.fetch_pypi_sdist("pygame-ce", "2.5.8", tmp_path)
+    assert target.name == "pygame_ce-2.5.8.tar.gz"
+    assert target.read_bytes() == b"fake-sdist-bytes"
+
+
+def test_fetch_pypi_sdist_fails_when_no_source_distribution_exists(tmp_path, monkeypatch):
+    import io
+
+    class _Response:
+        def __init__(self, body: bytes | io.BytesIO) -> None:
+            self.body = body
+
+        def read(self) -> bytes:
+            return self.body if isinstance(self.body, bytes) else self.body.read()
+
+        def __enter__(self) -> "_Response":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    payload = {"urls": [{"packagetype": "bdist_wheel", "filename": "x.whl"}]}
+    monkeypatch.setattr(
+        package.urllib.request,
+        "urlopen",
+        lambda url, timeout=0: _Response(io.BytesIO(json.dumps(payload).encode("utf-8"))),
+    )
+    with pytest.raises(package.PackageError, match="no source distribution"):
+        package.fetch_pypi_sdist("pygame-ce", "2.5.8", tmp_path)
+
+
+def test_the_release_workflow_attaches_the_source_offer():
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "python3 tools/package.py sources dist" in workflow
+    assert "dist/LGPL-SOURCE-OFFER.txt" in workflow
+    assert "dist/pygame_ce-*.tar.gz" in workflow
+
+
+def test_the_release_gate_for_source_availability_is_ticked():
+    release_doc = (ROOT / "docs" / "release.md").read_text(encoding="utf-8")
+    assert "- [x] **LGPL source availability.**" in release_doc
 
 
 # --- P6-06 media fixes: camera centring and the boss bar ------------------------

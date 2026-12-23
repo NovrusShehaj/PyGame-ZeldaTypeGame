@@ -62,9 +62,12 @@ Do not tag until every box is ticked. These come from the plan's §2 and §6.
       dependency in a build needs a row in the notices. Verified 2026-12-23: both
       runtime dependencies (`pygame-ce`, `platformdirs`) have rows in the notices, and
       all three files were updated with the 1.0.0 release work.
-- [ ] No "Zelda" or other third-party trademark appears in the store page, the title,
+- [x] No "Zelda" or other third-party trademark appears in the store page, the title,
       the icon or any screenshot caption. The only in-game mention is the tutorial
-      credit, which carries the trademark notice.
+      credit, which carries the trademark notice. Verified 2026-12-23: the repository
+      was renamed to `hollow-shrine`, every in-repo URL now uses the new name, and the
+      only remaining mentions of the word are the tutorial credit and the Nintendo
+      trademark notice itself.
 
 **Clean-machine test (`P6-02`)**, one row per platform, on a machine or VM that has
 never had Python or the game installed:

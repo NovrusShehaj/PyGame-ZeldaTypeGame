@@ -1,7 +1,7 @@
 # The Hollow Shrine
 
-[![CI](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/ci.yml)
-[![Release](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/release.yml/badge.svg)](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/actions/workflows/release.yml)
+[![CI](https://github.com/NovrusShehaj/hollow-shrine/actions/workflows/ci.yml/badge.svg)](https://github.com/NovrusShehaj/hollow-shrine/actions/workflows/ci.yml)
+[![Release](https://github.com/NovrusShehaj/hollow-shrine/actions/workflows/release.yml/badge.svg)](https://github.com/NovrusShehaj/hollow-shrine/actions/workflows/release.yml)
 
 ![The Hollow Shrine](docs/media/hero.png)
 
@@ -45,7 +45,7 @@ have sealed its shrine, and face what waits inside.
 ## Download and Play
 
 Packaged builds need no Python. Each release on the
-[Releases page](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/releases) has:
+[Releases page](https://github.com/NovrusShehaj/hollow-shrine/releases) has:
 
 | File | Platform | How to run |
 |---|---|---|
@@ -124,8 +124,8 @@ To play, download a packaged build ([above](#download-and-play)). To run from so
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame.git
-cd PyGame-ZeldaTypeGame
+git clone https://github.com/NovrusShehaj/hollow-shrine.git
+cd hollow-shrine
 
 # 2. Create and activate a virtual environment
 python3 -m venv .venv
@@ -212,7 +212,7 @@ behind them is in [`docs/balance.md`](docs/balance.md).
 ## Project Structure
 
 ```
-PyGame-ZeldaTypeGame/
+hollow-shrine/
 ├── src/game/                 # The game package
 │   ├── __main__.py           # Entry point for `python -m game`
 │   ├── app.py                # Window, clock, main loop, settings

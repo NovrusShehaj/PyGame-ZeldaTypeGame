@@ -50,7 +50,7 @@ Logs and crash reports (crash-<date>-<time>.log) live in:
 
 If the game closes with an error it names the crash report it wrote. Please
 attach that file when you report the problem:
-  https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/issues
+  https://github.com/NovrusShehaj/hollow-shrine/issues
 
 Check an install without opening a window:  hollow-shrine --smoke-test
 Print the version:                          hollow-shrine --version

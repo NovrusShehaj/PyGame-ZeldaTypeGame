@@ -123,7 +123,7 @@ The prototype becomes a playable, data-driven game (Phases 0 to 2).
 - The player spawns at the map's spawn marker, weapon cooldowns lengthen the
   attack, and holding `Space` attacks once.
 
-[Unreleased]: https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/releases/tag/v1.0.0
-[0.2.0]: https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/tree/p3-content-identity-persistence
-[0.1.0]: https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/tree/p2-core-gameplay
+[Unreleased]: https://github.com/NovrusShehaj/hollow-shrine/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/NovrusShehaj/hollow-shrine/releases/tag/v1.0.0
+[0.2.0]: https://github.com/NovrusShehaj/hollow-shrine/tree/p3-content-identity-persistence
+[0.1.0]: https://github.com/NovrusShehaj/hollow-shrine/tree/p2-core-gameplay

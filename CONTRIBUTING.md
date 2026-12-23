@@ -8,8 +8,8 @@ checks it must pass, and the conventions the code follows.
 Requires Python 3.11 or newer. The game runs on [pygame-ce](https://pyga.me/).
 
 ```bash
-git clone git@github.com:NovrusShehaj/PyGame-ZeldaTypeGame.git
-cd PyGame-ZeldaTypeGame
+git clone git@github.com:NovrusShehaj/hollow-shrine.git
+cd hollow-shrine
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"

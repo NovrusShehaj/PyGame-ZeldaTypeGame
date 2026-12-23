@@ -44,7 +44,7 @@ Copy them before playing again, because the game autosaves.
 ## 4. Open the report
 
 Use the **Bug report** template on the
-[issues page](https://github.com/NovrusShehaj/PyGame-ZeldaTypeGame/issues/new/choose).
+[issues page](https://github.com/NovrusShehaj/hollow-shrine/issues/new/choose).
 Drag the crash report into the "Crash log" box to attach it. Screenshots or a short
 clip of the moment help a lot.
 

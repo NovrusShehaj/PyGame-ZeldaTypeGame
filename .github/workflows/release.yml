@@ -218,6 +218,7 @@ jobs:
     needs: [desktop, web, release]
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       ITCH_TARGET: ${{ vars.ITCH_TARGET }}
       HAS_BUTLER: ${{ secrets.BUTLER_API_KEY != '' && vars.ITCH_TARGET != '' }}
@@ -236,18 +237,50 @@ jobs:
       - name: Install butler
         if: env.HAS_BUTLER == 'true'
         run: |
-          curl -sSfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
-          unzip -q butler.zip -d butler && chmod +x butler/butler && butler/butler -V
+          # Pinned: an unpinned LATEST download would let an upstream change alter what a
+          # release publishes. Verified 2026-12-24 that this URL is byte-identical to
+          # LATEST (sha256 23359713...69162f5). Bump BUTLER_VERSION deliberately; the
+          # CDN only serves bare versions, so "v15.32.0" 404s.
+          butler_version="${BUTLER_VERSION:-15.32.0}"
+          curl -sSfL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/$butler_version/archive/default"
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          # `--version`, not `-V`: butler rejects the short flag.
+          butler/butler --version
       - name: Push each channel
         if: env.HAS_BUTLER == 'true'
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: |
           version="$(python3 tools/release.py version)"
+          status=0
+          # required=1: the desktop builds gate this job, so a missing zip is a real
+          # failure and must not be reported as success.
           push() {
-            if [ -f "$1" ]; then butler/butler push "$1" "$ITCH_TARGET:$2" --userversion "$version"; fi
+            local file="$1" channel="$2" required="$3"
+            if [ ! -f "$file" ]; then
+              if [ "$required" = 1 ]; then
+                echo "::error::missing required artifact $file for channel $channel"
+                status=1
+              else
+                echo "::notice::no $file; skipping the $channel channel"
+              fi
+              return
+            fi
+            if butler/butler push "$file" "$ITCH_TARGET:$channel" --userversion "$version"; then
+              return
+            fi
+            # An optional channel failing must not fail the release: the web job is
+            # continue-on-error, so its absence is already an accepted outcome.
+            if [ "$required" = 1 ]; then
+              echo "::error::$channel upload failed"
+              status=1
+            else
+              echo "::warning::$channel upload failed; continuing"
+            fi
           }
-          push "dist/hollow-shrine-$version-windows-x64.zip" windows
-          push "dist/hollow-shrine-$version-macos-arm64.zip" mac
-          push "dist/hollow-shrine-$version-linux-x64.zip" linux
-          push "dist/hollow-shrine-$version-web.zip" html5
+          push "dist/hollow-shrine-$version-windows-x64.zip" windows 1
+          push "dist/hollow-shrine-$version-macos-arm64.zip" mac 1
+          push "dist/hollow-shrine-$version-linux-x64.zip" linux 1
+          # The web job is continue-on-error, so its zip may legitimately be absent.
+          push "dist/hollow-shrine-$version-web.zip" html5 0
+          exit "$status"
